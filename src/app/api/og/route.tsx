@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 import { buildPortfolioProfile } from "@/lib/roblox";
 import { formatNumber } from "@/lib/utils";
 
+/* eslint-disable @next/next/no-img-element -- @vercel/og requires native img elements */
+
 export const runtime = "edge";
 
 export async function GET(request: NextRequest) {
@@ -58,6 +60,7 @@ export async function GET(request: NextRequest) {
             {profile.avatarUrl && (
               <img
                 src={profile.avatarUrl}
+                alt=""
                 width={80}
                 height={80}
                 style={{ borderRadius: "50%", border: "3px solid #1a2230" }}

@@ -2,14 +2,8 @@
 const nextConfig = {
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "tr.rbxcdn.com",
-      },
-      {
-        protocol: "https",
-        hostname: "thumbnails.roblox.com",
-      },
+      { protocol: "https", hostname: "**.rbxcdn.com" },
+      { protocol: "https", hostname: "**.roblox.com" },
     ],
   },
 };

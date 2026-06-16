@@ -2,55 +2,59 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { buildPortfolioProfile } from "@/lib/roblox";
 import { ProfileView } from "@/components/profile/ProfileView";
+import { formatNumber } from "@/lib/utils";
 
 interface PageProps {
-  params: { username: string };
+  params: Promise<{ username: string }>;
 }
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const profile = await buildPortfolioProfile(params.username);
+  const { username } = await params;
+  const profile = await buildPortfolioProfile(username);
 
   if (!profile) {
     return { title: "Profile Not Found" };
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://devfolio.gg";
+  const title = `${profile.displayName}'s DevFolio — ${profile.stats.totalGames} games, ${formatNumber(profile.stats.totalVisits)} visits`;
+  const description =
+    profile.tagline ||
+    `${profile.displayName} showcases ${profile.stats.totalGames} Roblox games with ${formatNumber(profile.stats.totalVisits)} total visits on DevFolio.`;
 
   return {
-    title: `${profile.displayName} — Roblox Developer Portfolio`,
-    description:
-      profile.tagline ||
-      `${profile.displayName} has ${profile.stats.totalGames} games with ${profile.stats.totalVisits.toLocaleString()} total visits on DevFolio.`,
+    title,
+    description,
     openGraph: {
-      title: `${profile.displayName} — DevFolio`,
-      description:
-        profile.tagline ||
-        `Roblox developer with ${profile.stats.totalGames} games and ${profile.stats.totalVisits.toLocaleString()} visits`,
+      title,
+      description,
+      type: "profile",
+      siteName: "DevFolio",
       images: [
         {
-          url: `${appUrl}/api/og?username=${encodeURIComponent(params.username)}`,
+          url: `${appUrl}/api/og?username=${encodeURIComponent(username)}`,
           width: 1200,
           height: 630,
+          alt: `${profile.displayName}'s DevFolio`,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${profile.displayName} — DevFolio`,
-      description:
-        profile.tagline ||
-        `Roblox developer portfolio on DevFolio`,
+      title,
+      description,
       images: [
-        `${appUrl}/api/og?username=${encodeURIComponent(params.username)}`,
+        `${appUrl}/api/og?username=${encodeURIComponent(username)}`,
       ],
     },
   };
 }
 
 export default async function PublicProfilePage({ params }: PageProps) {
-  const profile = await buildPortfolioProfile(params.username);
+  const { username } = await params;
+  const profile = await buildPortfolioProfile(username);
 
   if (!profile) {
     notFound();

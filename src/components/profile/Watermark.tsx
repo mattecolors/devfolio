@@ -5,9 +5,9 @@ export function Watermark() {
     <div className="fixed bottom-4 right-4 z-20 hidden sm:block">
       <Link
         href="/"
-        className="glass px-3 py-1.5 rounded-full text-[11px] text-slate-500 hover:text-teal transition-colors duration-200"
+        className="surface-card px-3 py-1.5 rounded-lg text-[11px] text-content-3 hover:text-content-2 transition-colors duration-150"
       >
-        Create your <span className="text-slate-400 font-medium">DevFolio</span>
+        Create your <span className="text-content-2 font-medium">DevFolio</span>
       </Link>
     </div>
   );

@@ -2,219 +2,134 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { motion, useMotionValue, useTransform, PanInfo } from "framer-motion";
+import { motion } from "framer-motion";
+import { Eye, Lock, Star, Users } from "lucide-react";
 import type { PortfolioGame } from "@/types";
-import { cn, formatNumber, getLikeRatio } from "@/lib/utils";
-import { TiltCard } from "@/components/ui/TiltCard";
-import { Badge } from "@/components/ui/Badge";
+import { formatGameYear, formatNumber, getLikeRatio } from "@/lib/utils";
 
 interface GameCardProps {
   game: PortfolioGame;
-  cardStyle?: "default" | "glass" | "outlined" | "elevated";
-  index?: number;
-  accentColor?: string;
 }
 
-const cardStyles = {
-  default: "card-default",
-  glass: "card-glass",
-  outlined: "card-outlined",
-  elevated: "card-elevated",
-};
-
-export function GameCard({
-  game,
-  cardStyle = "default",
-  index = 0,
-  accentColor = "#00d4aa",
-}: GameCardProps) {
+export function GameCard({ game }: GameCardProps) {
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
   const likeRatio = getLikeRatio(game.likes, game.dislikes);
   const playUrl = `https://www.roblox.com/games/${game.placeId}`;
-  const [showStats, setShowStats] = useState(false);
-  const dragX = useMotionValue(0);
-  const statsOpacity = useTransform(dragX, [-80, 0], [1, 0]);
-
-  const handleDragEnd = (_: unknown, info: PanInfo) => {
-    if (info.offset.x < -40) {
-      setShowStats(true);
-    } else if (info.offset.x > 40) {
-      setShowStats(false);
-    }
-  };
+  const isVerified = game.verificationStatus === "verified";
+  const showThumbnail = game.thumbnailUrl && !imgFailed && !game.isPrivate;
+  const createdYear = formatGameYear(game.createdAt);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: index * 0.08 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.25 }}
+      className="group surface-card surface-card-hover rounded-xl overflow-hidden"
     >
-      <TiltCard className="hidden sm:block">
-        <CardContent
-          game={game}
-          cardStyle={cardStyle}
-          accentColor={accentColor}
-          likeRatio={likeRatio}
-          playUrl={playUrl}
-        />
-      </TiltCard>
-
-      {/* Mobile: swipe-to-reveal stats */}
-      <div className="sm:hidden relative overflow-hidden rounded-xl">
-        <motion.div
-          drag="x"
-          dragConstraints={{ left: -120, right: 0 }}
-          dragElastic={0.1}
-          onDragEnd={handleDragEnd}
-          style={{ x: dragX }}
-          className={cn("relative", cardStyles[cardStyle])}
-        >
-          <CardContent
-            game={game}
-            cardStyle={cardStyle}
-            accentColor={accentColor}
-            likeRatio={likeRatio}
-            playUrl={playUrl}
-            compact
-          />
-        </motion.div>
-
-        <motion.div
-          style={{ opacity: showStats ? 1 : statsOpacity }}
-          className="absolute inset-y-0 right-0 w-28 flex flex-col items-center justify-center gap-3 bg-slate-850 border-l border-white/[0.06] pointer-events-none"
-        >
-          <MobileStat label="Visits" value={formatNumber(game.visits)} />
-          <MobileStat
-            label="Rating"
-            value={likeRatio > 0 ? `${likeRatio}%` : "—"}
-          />
-          <MobileStat label="Live" value={formatNumber(game.concurrent)} />
-          <span className="text-[9px] text-slate-600 uppercase tracking-wider">
-            Swipe ←
-          </span>
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-}
-
-function CardContent({
-  game,
-  cardStyle,
-  accentColor,
-  likeRatio,
-  playUrl,
-  compact,
-}: {
-  game: PortfolioGame;
-  cardStyle: GameCardProps["cardStyle"];
-  accentColor: string;
-  likeRatio: number;
-  playUrl: string;
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "group overflow-hidden transition-colors duration-300",
-        !compact && cardStyles[cardStyle ?? "default"]
-      )}
-    >
-      <div className="relative aspect-[16/10] overflow-hidden bg-slate-850">
-        {game.thumbnailUrl ? (
-          <Image
-            src={game.thumbnailUrl}
-            alt={game.title}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          />
-        ) : (
-          <div className="absolute inset-0 skeleton" />
-        )}
-
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-        {game.concurrent > 0 && (
-          <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full glass text-xs font-mono">
-            <span className="w-1.5 h-1.5 rounded-full bg-teal animate-pulse" />
-            {formatNumber(game.concurrent)} playing
-          </div>
-        )}
-
-        <div className="absolute top-3 left-3">
-          <Badge
-            variant={
-              game.verificationStatus === "verified" ? "verified" : "claimed"
-            }
-          />
-        </div>
-      </div>
-
-      <div className="p-4 space-y-3">
-        <div>
-          <h3 className="font-display font-semibold text-slate-100 truncate group-hover:text-teal transition-colors">
-            {game.title}
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">{game.genre}</p>
-        </div>
-
-        {!compact && (
-          <div className="flex items-center gap-4 text-xs font-mono text-slate-400">
-            <Stat label="Visits" value={formatNumber(game.visits)} />
-            <Stat
-              label="Rating"
-              value={likeRatio > 0 ? `${likeRatio}%` : "—"}
+      <div className="relative aspect-video overflow-hidden bg-surface-subtle">
+        {showThumbnail ? (
+          <>
+            {!imgLoaded && <div className="absolute inset-0 skeleton" />}
+            <Image
+              src={game.thumbnailUrl}
+              alt={game.title}
+              fill
+              className={`object-cover transition-opacity duration-300 ${imgLoaded ? "opacity-100" : "opacity-0"}`}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              onLoad={() => setImgLoaded(true)}
+              onError={() => setImgFailed(true)}
             />
-            <Stat label="Favorites" value={formatNumber(game.favorites)} />
+          </>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-surface-subtle">
+            {game.isPrivate ? (
+              <Lock size={28} className="text-amber-600/60" strokeWidth={1.5} />
+            ) : (
+              <div className="w-full h-full skeleton" />
+            )}
           </div>
         )}
 
-        <a
-          href={playUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 w-full h-10 rounded-lg text-sm font-medium transition-all duration-200 tap-target"
-          style={{
-            backgroundColor: `${accentColor}15`,
-            color: accentColor,
-            border: `1px solid ${accentColor}30`,
-          }}
-        >
-          Play on Roblox
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M7 17L17 7M17 7H7M17 7V17" />
-          </svg>
-        </a>
+        {game.isPrivate && (
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-600 border border-amber-500/25">
+            Private
+          </span>
+        )}
       </div>
-    </div>
-  );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-slate-100 font-medium">{value}</span>
-      <span className="text-slate-600">{label}</span>
-    </div>
-  );
-}
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display font-semibold text-[15px] text-content-1 truncate">
+              {game.title}
+            </h3>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              {game.genre && (
+                <span className="text-[11px] text-content-3 bg-surface-subtle px-2 py-0.5 rounded-full">
+                  {game.genre}
+                </span>
+              )}
+              {game.isGroupGame && game.groupName && (
+                <span className="text-[11px] text-content-3 bg-surface-subtle px-2 py-0.5 rounded-full truncate max-w-[140px]">
+                  {game.groupName}
+                </span>
+              )}
+            </div>
+            {createdYear && (
+              <p className="text-[10px] text-content-3 mt-1">{createdYear}</p>
+            )}
+          </div>
+        </div>
 
-function MobileStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col items-center">
-      <span className="text-slate-100 font-mono text-sm font-medium">
-        {value}
-      </span>
-      <span className="text-slate-600 text-[10px]">{label}</span>
-    </div>
+        <div className="flex items-center gap-4 text-[12px] font-mono text-content-2 mb-3">
+          <span className="flex items-center gap-1">
+            <Eye size={12} strokeWidth={1.75} />
+            {game.isPrivate ? "—" : formatNumber(game.visits)}
+          </span>
+          <span className="flex items-center gap-1">
+            <Star size={12} strokeWidth={1.75} />
+            {likeRatio > 0 ? `${likeRatio}%` : "—"}
+          </span>
+          <span className="flex items-center gap-1">
+            <Users size={12} strokeWidth={1.75} />
+            {game.concurrent > 0 ? (
+              formatNumber(game.concurrent)
+            ) : (
+              <span className="text-content-3">Offline</span>
+            )}
+          </span>
+        </div>
+
+        {likeRatio > 0 && (
+          <div className="h-1 w-full bg-surface-subtle rounded-full overflow-hidden mb-3">
+            <div
+              className="h-full bg-accent rounded-full"
+              style={{ width: `${likeRatio}%` }}
+            />
+          </div>
+        )}
+
+        <div className="flex items-center justify-between pt-1">
+          {isVerified ? (
+            <span className="text-[11px] font-medium text-accent">Verified ✓</span>
+          ) : (
+            <span className="text-[11px] text-content-3/70">Unverified</span>
+          )}
+          {!game.isPrivate && (
+            <a
+              href={playUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[13px] text-content-2 hover:text-content-1 transition-colors duration-150"
+            >
+              Play →
+            </a>
+          )}
+        </div>
+      </div>
+    </motion.article>
   );
 }

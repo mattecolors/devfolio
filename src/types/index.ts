@@ -35,6 +35,7 @@ export interface ProfileTheme {
   socialLinks: SocialLinks;
   bio: string;
   tagline: string;
+  includeGroupGames: boolean;
 }
 
 export interface RobloxUser {
@@ -57,6 +58,8 @@ export interface RobloxGame {
     type: string;
   };
   placeVisits: number;
+  created?: string;
+  rootPlace?: { id: number; type: string };
 }
 
 export interface RobloxGameStats {
@@ -83,9 +86,14 @@ export interface PortfolioGame {
   dislikes: number;
   concurrent: number;
   favorites: number;
-  genre: string;
+  genre: string | null;
   verificationScore: number;
-  verificationStatus: "verified" | "claimed";
+  verificationStatus: "verified" | "unverified";
+  isGroupGame: boolean;
+  groupName?: string;
+  isPrivate: boolean;
+  isSolo: boolean;
+  createdAt?: string;
   lastSynced: string;
 }
 
@@ -98,6 +106,7 @@ export interface PortfolioProfile {
   tagline: string;
   accountAge: string;
   accountCreated: string;
+  memberSinceYear: number;
   theme: ProfileTheme;
   games: PortfolioGame[];
   stats: {
@@ -108,6 +117,7 @@ export interface PortfolioProfile {
   };
   lastUpdated: string;
   cached: boolean;
+  apiError?: boolean;
 }
 
 export const ACCENT_PRESETS: Record<
@@ -116,8 +126,8 @@ export const ACCENT_PRESETS: Record<
 > = {
   midnight: {
     name: "Midnight",
-    color: "#00d4aa",
-    gradient: "from-teal-500/20 via-slate-900 to-slate-950",
+    color: "#34d399",
+    gradient: "from-emerald-500/20 via-slate-900 to-slate-950",
   },
   aurora: {
     name: "Aurora",
@@ -136,14 +146,14 @@ export const ACCENT_PRESETS: Record<
   },
   custom: {
     name: "Custom",
-    color: "#00d4aa",
-    gradient: "from-teal-500/20 via-slate-900 to-slate-950",
+    color: "#34d399",
+    gradient: "from-emerald-500/20 via-slate-900 to-slate-950",
   },
 };
 
 export const DEFAULT_THEME: ProfileTheme = {
   layout: "grid",
-  accentColor: "#00d4aa",
+  accentColor: "#34d399",
   accentPreset: "midnight",
   background: {
     type: "noise",
@@ -155,4 +165,5 @@ export const DEFAULT_THEME: ProfileTheme = {
   socialLinks: {},
   bio: "",
   tagline: "",
+  includeGroupGames: true,
 };

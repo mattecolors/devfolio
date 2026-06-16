@@ -1,10 +1,23 @@
 "use client";
 
+import { useMemo, useState, useCallback } from "react";
 import type { PortfolioProfile } from "@/types";
-import { ProfileHero } from "@/components/profile/ProfileHero";
+import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { GameGrid } from "@/components/profile/GameGrid";
+import { GameFilterBar } from "@/components/profile/GameFilterBar";
+import { MobileStatsStrip } from "@/components/profile/MobileStatsStrip";
+import { PreviewModePill } from "@/components/profile/PreviewModePill";
+import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 import { Watermark } from "@/components/profile/Watermark";
 import { ShareButton } from "@/components/profile/ShareButton";
+import { Toast } from "@/components/ui/Toast";
+import { ScrollToTop } from "@/components/ui/ScrollToTop";
+import {
+  filterAndSortGames,
+  type FilterOption,
+  type SortOption,
+} from "@/lib/game-filters";
+import { formatRelativeTime } from "@/lib/utils";
 
 interface ProfileViewProps {
   profile: PortfolioProfile;
@@ -17,64 +30,98 @@ export function ProfileView({
   loading,
   isPreview = false,
 }: ProfileViewProps) {
-  const accent = profile.theme.accentColor;
+  const [sort, setSort] = useState<SortOption>("visits-desc");
+  const [filter, setFilter] = useState<FilterOption>("all");
+  const [search, setSearch] = useState("");
+  const [includeGroupGames, setIncludeGroupGames] = useState(
+    profile.theme.includeGroupGames
+  );
+  const [toastVisible, setToastVisible] = useState(false);
+
+  const handleShareCopied = useCallback(() => setToastVisible(true), []);
+
+  const filteredGames = useMemo(
+    () =>
+      filterAndSortGames(profile.games, {
+        sort,
+        filter,
+        search,
+        includeGroupGames,
+      }),
+    [profile.games, sort, filter, search, includeGroupGames]
+  );
 
   return (
-    <div
-      className="min-h-screen noise-bg"
-      style={
-        {
-          "--accent": accent,
-          "--accent-rgb": hexToRgb(accent),
-        } as React.CSSProperties
-      }
-    >
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-900/50 via-transparent to-transparent pointer-events-none" />
+    <div className="min-h-screen noise-texture bg-surface">
+      <ProfileBackButton />
 
-      {isPreview && (
-        <div className="relative z-10 bg-teal/10 border-b border-teal/20 px-4 py-2.5 text-center text-sm text-teal">
-          Preview mode — this is how your DevFolio would look
+      {isPreview && <PreviewModePill username={profile.robloxUsername} />}
+
+      {profile.apiError && (
+        <div className="relative z-10 bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-sm text-content-2">
+          Roblox API is taking a nap — showing cached data · Updated{" "}
+          {formatRelativeTime(profile.lastUpdated)}
         </div>
       )}
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pb-24">
-        <ProfileHero profile={profile} />
+      <MobileStatsStrip profile={profile} />
 
-        {profile.bio && (
-          <div className="card-default p-5 mb-8 max-w-2xl mx-auto">
-            <p className="text-slate-300 text-sm leading-relaxed text-center">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-14 pb-24 pt-16">
+        <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-12">
+          <ProfileSidebar profile={profile} onShare={handleShareCopied} />
+
+          {profile.bio && (
+            <p className="text-sm text-content-2 mt-6 leading-[1.7] lg:hidden">
               {profile.bio}
             </p>
+          )}
+
+          <div className="mt-8 lg:mt-0">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-display font-bold text-xl text-content-1">
+                  Games
+                </h2>
+                <span className="font-mono text-xs text-content-2 bg-surface-subtle px-2 py-1 rounded-full border border-line">
+                  {filteredGames.length} visible / {profile.games.length} total
+                </span>
+              </div>
+              <div className="lg:hidden">
+                <ShareButton
+                  username={profile.robloxUsername}
+                  displayName={profile.displayName}
+                  onCopied={handleShareCopied}
+                />
+              </div>
+            </div>
+
+            <GameFilterBar
+              sort={sort}
+              filter={filter}
+              search={search}
+              includeGroupGames={includeGroupGames}
+              onSortChange={setSort}
+              onFilterChange={setFilter}
+              onSearchChange={setSearch}
+              onIncludeGroupGamesChange={setIncludeGroupGames}
+            />
+
+            <GameGrid
+              games={filteredGames}
+              loading={loading}
+              includeGroupGames={includeGroupGames}
+            />
           </div>
-        )}
-
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-slate-200">
-            Games
-            <span className="ml-2 text-sm font-mono text-slate-500">
-              {profile.games.length}
-            </span>
-          </h2>
-          <ShareButton
-            username={profile.robloxUsername}
-            displayName={profile.displayName}
-          />
         </div>
-
-        <GameGrid
-          games={profile.games}
-          theme={profile.theme}
-          loading={loading}
-        />
       </div>
 
       <Watermark />
+      <ScrollToTop />
+      <Toast
+        message="Link copied!"
+        visible={toastVisible}
+        onDismiss={() => setToastVisible(false)}
+      />
     </div>
   );
-}
-
-function hexToRgb(hex: string): string {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  if (!result) return "0, 212, 170";
-  return `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`;
 }

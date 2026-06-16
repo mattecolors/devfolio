@@ -3,9 +3,9 @@ import { buildPortfolioProfile } from "@/lib/roblox";
 
 export async function GET(
   _request: Request,
-  { params }: { params: { username: string } }
+  { params }: { params: Promise<{ username: string }> }
 ) {
-  const username = params.username;
+  const { username } = await params;
 
   if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return NextResponse.json(
@@ -18,11 +18,16 @@ export async function GET(
     const profile = await buildPortfolioProfile(username);
 
     if (!profile) {
+      console.error(`[api/profile] user not found: ${username}`);
       return NextResponse.json(
         { error: "Roblox user not found" },
         { status: 404 }
       );
     }
+
+    console.log(
+      `[api/profile] ${username}: ${profile.games.length} games, cached=${profile.cached}`
+    );
 
     return NextResponse.json(profile, {
       headers: {
@@ -30,7 +35,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error("Profile API error:", error);
+    console.error(`[api/profile] error for ${username}:`, error);
     return NextResponse.json(
       { error: "Failed to fetch profile data" },
       { status: 500 }

@@ -7,14 +7,43 @@ import { formatNumber } from "@/lib/utils";
 
 interface MobileStatsStripProps {
   profile: PortfolioProfile;
+  loading?: boolean;
+  statsFlash?: boolean;
 }
 
-export function MobileStatsStrip({ profile }: MobileStatsStripProps) {
+export function MobileStatsStrip({
+  profile,
+  loading = false,
+  statsFlash = false,
+}: MobileStatsStripProps) {
   const items = [
-    { icon: Eye, value: profile.stats.totalVisits, format: formatNumber, label: "Visits" },
-    { icon: Gamepad2, value: profile.stats.totalGames, label: "Games" },
-    { icon: Star, value: profile.stats.avgRating, suffix: "%", label: "Rating" },
-    { icon: Users, value: profile.stats.livePlayers, format: formatNumber, label: "Live" },
+    {
+      icon: Eye,
+      value: profile.stats.totalVisits,
+      format: formatNumber,
+      label: "Visits",
+      color: "text-accent",
+    },
+    {
+      icon: Gamepad2,
+      value: profile.stats.totalGames,
+      label: "Games",
+      color: "text-info",
+    },
+    {
+      icon: Star,
+      value: profile.stats.avgRating,
+      suffix: "%",
+      label: "Rating",
+      color: "text-warm",
+    },
+    {
+      icon: Users,
+      value: profile.stats.livePlayers,
+      format: formatNumber,
+      label: "Live",
+      color: "text-accent",
+    },
   ];
 
   return (
@@ -22,14 +51,22 @@ export function MobileStatsStrip({ profile }: MobileStatsStripProps) {
       <div className="flex items-center justify-between gap-2 overflow-x-auto">
         {items.map((item) => (
           <div key={item.label} className="flex items-center gap-1.5 shrink-0">
-            <item.icon size={14} className="text-content-3" strokeWidth={1.75} />
+            <item.icon
+              size={14}
+              className={item.color}
+              strokeWidth={1.75}
+            />
             <AnimatedCounter
               value={item.value}
               formatter={item.format}
+              loading={loading}
+              flash={statsFlash}
               className="font-mono text-sm font-semibold text-content-1"
             />
-            {item.suffix && (
-              <span className="font-mono text-sm text-content-1">{item.suffix}</span>
+            {!loading && item.suffix && (
+              <span className="font-mono text-sm text-content-1">
+                {item.suffix}
+              </span>
             )}
             <span className="text-[10px] text-content-3">{item.label}</span>
           </div>

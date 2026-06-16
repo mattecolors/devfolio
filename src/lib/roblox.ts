@@ -8,14 +8,20 @@ import type {
   ProfileTheme,
 } from "@/types";
 import { DEFAULT_THEME } from "@/types";
-import { cacheGet, cacheGetOrSet } from "./cache";
+import { cacheGet, cacheGetOrSet, cacheDelete, cacheSet } from "./cache";
 import { getAccountAge, getMemberSinceYear } from "./utils";
 import { mapGenre } from "./genres";
-import { isDeveloperRole } from "./group-roles";
+import {
+  assessGroupRoleTrust,
+  isDeveloperRole,
+  type RoleTrustAssessment,
+} from "./group-roles";
 
 const ROBLOX_HEADERS = {
   Accept: "application/json",
 };
+
+const MAX_GAME_PAGES = 100;
 
 interface GroupRoleEntry {
   group: { id: number; name: string };
@@ -26,6 +32,19 @@ interface GameSource {
   game: RobloxGame;
   isGroupGame: boolean;
   groupName?: string;
+  groupId?: number;
+  roleName?: string;
+  roleRank?: number;
+  roleTrust?: RoleTrustAssessment;
+  groupOwnerId?: number;
+  groupMemberCount?: number;
+}
+
+interface GroupInfo {
+  id: number;
+  name: string;
+  memberCount: number;
+  owner: { userId: number; username?: string };
 }
 
 interface GamesPageResponse {
@@ -151,7 +170,7 @@ async function fetchUserGamesPage(
 }
 
 export async function getUserGames(userId: number): Promise<RobloxGame[]> {
-  const { data } = await cacheGetOrSet(`games:user:v3:${userId}`, async () => {
+  const { data } = await cacheGetOrSet(`games:user:v4:${userId}`, async () => {
     const allGames: RobloxGame[] = [];
     const seen = new Set<number>();
 
@@ -168,7 +187,7 @@ export async function getUserGames(userId: number): Promise<RobloxGame[]> {
         }
         cursor = page.nextPageCursor ?? undefined;
         pages++;
-      } while (cursor && pages < 5);
+      } while (cursor && pages < MAX_GAME_PAGES);
     }
 
     try {
@@ -205,12 +224,51 @@ export async function getUserGroupRoles(
   return data;
 }
 
+export async function getGroupInfo(groupId: number): Promise<GroupInfo | null> {
+  const { data } = await cacheGetOrSet(`group:info:${groupId}`, async () => {
+    try {
+      const res = await robloxFetch<{
+        id: number;
+        name: string;
+        memberCount: number;
+        owner: { userId: number; username?: string };
+      }>(`https://groups.roblox.com/v1/groups/${groupId}`);
+      return {
+        id: res.id,
+        name: res.name,
+        memberCount: res.memberCount,
+        owner: res.owner,
+      };
+    } catch (err) {
+      console.error(`[roblox] group info failed for ${groupId}:`, err);
+      return null;
+    }
+  });
+  return data;
+}
+
 export async function getGroupGames(groupId: number): Promise<RobloxGame[]> {
-  const { data } = await cacheGetOrSet(`games:group:v2:${groupId}`, async () => {
-    const res = await robloxFetch<{ data: RobloxGame[] }>(
-      `https://games.roblox.com/v2/groups/${groupId}/gamesV2?accessFilter=Public&limit=50`
-    );
-    return (res.data ?? []).map(normalizeRobloxGame);
+  const { data } = await cacheGetOrSet(`games:group:v3:${groupId}`, async () => {
+    const allGames: RobloxGame[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+
+    do {
+      const params = new URLSearchParams({
+        accessFilter: "Public",
+        limit: "50",
+      });
+      if (cursor) params.set("cursor", cursor);
+
+      const res = await robloxFetch<GamesPageResponse>(
+        `https://games.roblox.com/v2/groups/${groupId}/gamesV2?${params}`
+      );
+      allGames.push(...(res.data ?? []).map(normalizeRobloxGame));
+      cursor = res.nextPageCursor ?? undefined;
+      pages++;
+    } while (cursor && pages < MAX_GAME_PAGES);
+
+    return allGames;
   });
   return data;
 }
@@ -233,7 +291,28 @@ async function getAllGameSources(userId: number): Promise<GameSource[]> {
 
   for (const entry of devGroups) {
     try {
-      const groupGames = await getGroupGames(entry.group.id);
+      const [groupGames, groupInfo] = await Promise.all([
+        getGroupGames(entry.group.id),
+        getGroupInfo(entry.group.id),
+      ]);
+
+      const ownerId = groupInfo?.owner.userId ?? 0;
+      const roleTrust = groupInfo
+        ? assessGroupRoleTrust({
+            roleName: entry.role.name,
+            roleRank: entry.role.rank,
+            userId,
+            groupOwnerId: ownerId,
+          })
+        : undefined;
+
+      if (roleTrust && !roleTrust.includeInVerification) {
+        console.warn(
+          `[roblox] skipping group ${entry.group.name} for user ${userId}: ${roleTrust.trustLevel}`
+        );
+        continue;
+      }
+
       for (const game of groupGames) {
         if (!seenIds.has(game.id)) {
           seenIds.add(game.id);
@@ -241,6 +320,12 @@ async function getAllGameSources(userId: number): Promise<GameSource[]> {
             game,
             isGroupGame: true,
             groupName: entry.group.name,
+            groupId: entry.group.id,
+            roleName: entry.role.name,
+            roleRank: entry.role.rank,
+            roleTrust,
+            groupOwnerId: ownerId,
+            groupMemberCount: groupInfo?.memberCount,
           });
         }
       }
@@ -352,6 +437,31 @@ async function buildPortfolioGames(
     const isPrivate = visits === 0 && !thumbnailUrl;
     const solo = isSoloCreator(game, userId);
 
+    let verificationStatus: PortfolioGame["verificationStatus"] = "unverified";
+    let verificationScore = 0;
+    let verificationNote: string | undefined;
+
+    if (solo && !source.isGroupGame) {
+      verificationStatus = "verified";
+      verificationScore = 85;
+    } else if (source.isGroupGame && source.roleTrust) {
+      if (source.roleTrust.trustLevel === "verified_owner") {
+        verificationStatus = "verified";
+        verificationScore = 95;
+      } else if (source.roleTrust.trustLevel === "trusted_role") {
+        verificationStatus = "unverified";
+        verificationScore = 50;
+      } else if (source.roleTrust.trustLevel === "role_name_mismatch") {
+        verificationStatus = "role_mismatch";
+        verificationScore = 0;
+        verificationNote = source.roleTrust.displayNote;
+      } else if (source.roleTrust.trustLevel === "suspicious_rank") {
+        verificationStatus = "suspicious";
+        verificationScore = 0;
+        verificationNote = source.roleTrust.displayNote;
+      }
+    }
+
     return {
       universeId: String(game.id),
       placeId: String(game.rootPlaceId),
@@ -363,8 +473,9 @@ async function buildPortfolioGames(
       concurrent: stat?.playing ?? 0,
       favorites: stat?.favoritedCount ?? 0,
       genre: mapGenre(stat?.genre),
-      verificationScore: solo ? 85 : 0,
-      verificationStatus: solo ? "verified" as const : "unverified" as const,
+      verificationScore,
+      verificationStatus,
+      verificationNote,
       isGroupGame: source.isGroupGame,
       groupName: source.groupName,
       isPrivate,
@@ -401,15 +512,35 @@ function buildStats(games: PortfolioGame[]) {
 
 async function fetchFreshProfile(
   username: string,
-  theme?: Partial<ProfileTheme>
+  theme?: Partial<ProfileTheme>,
+  options?: { retry?: boolean }
 ): Promise<PortfolioProfile | null> {
   const user = await getUserByUsername(username);
   if (!user) return null;
+
+  const countKey = `portfolio:gamecount:${username.toLowerCase()}`;
+  const prevCount = await cacheGet<number>(countKey);
 
   const [avatarUrl, sources] = await Promise.all([
     getUserAvatar(user.id),
     getAllGameSources(user.id),
   ]);
+
+  if (
+    !options?.retry &&
+    prevCount &&
+    prevCount > 0 &&
+    Math.abs(sources.length - prevCount) / prevCount > 0.2
+  ) {
+    console.warn(
+      `[roblox] game count drift for ${username}: was ${prevCount}, now ${sources.length} — retrying`
+    );
+    await cacheDelete(`games:user:v4:${user.id}`);
+    await cacheDelete(`groups:roles:${user.id}`);
+    return fetchFreshProfile(username, theme, { retry: true });
+  }
+
+  await cacheSet(countKey, sources.length, 30 * 60);
 
   const portfolioGames = await buildPortfolioGames(sources, user.id);
   console.log(
@@ -443,6 +574,11 @@ async function fetchFreshProfile(
   };
 }
 
+export async function invalidateUserGameCache(userId: number): Promise<void> {
+  await cacheDelete(`games:user:v4:${userId}`);
+  await cacheDelete(`groups:roles:${userId}`);
+}
+
 export async function fetchPortfolioGamesForUser(
   userId: number
 ): Promise<PortfolioGame[]> {
@@ -452,14 +588,21 @@ export async function fetchPortfolioGamesForUser(
 
 export async function buildPortfolioProfile(
   username: string,
-  theme?: Partial<ProfileTheme>
+  theme?: Partial<ProfileTheme>,
+  options?: { skipCache?: boolean }
 ): Promise<PortfolioProfile | null> {
-  const cacheKey = `portfolio:v3:${username.toLowerCase()}`;
+  const cacheKey = `portfolio:v4:${username.toLowerCase()}`;
+
+  if (options?.skipCache) {
+    await cacheDelete(cacheKey);
+  }
 
   try {
-    const { data, cached } = await cacheGetOrSet(cacheKey, () =>
-      fetchFreshProfile(username, theme)
-    );
+    const { data, cached } = options?.skipCache
+      ? { data: await fetchFreshProfile(username, theme), cached: false }
+      : await cacheGetOrSet(cacheKey, () =>
+          fetchFreshProfile(username, theme)
+        );
 
     if (!data) return null;
     return { ...data, cached };

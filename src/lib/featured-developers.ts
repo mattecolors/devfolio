@@ -25,11 +25,11 @@ export const FEATURED_PROFILES_META = [
     gameFallbackColors: ["#1d4ed8", "#2563eb", "#3b82f6"],
   },
   {
-    username: "Cleanse",
-    displayName: "Cleanse",
-    tagline: "Creator of Build to Survive",
-    visits: "200M+",
-    letter: "C",
+    username: "Stickmasterluke",
+    displayName: "Stickmasterluke",
+    tagline: "Creator of Natural Disaster Survival",
+    visits: "1B+",
+    letter: "S",
     avatarBg: "#059669",
     gameFallbackColors: ["#047857", "#059669", "#10b981"],
   },
@@ -98,14 +98,33 @@ async function fetchAvatars(
 
 async function fetchTopGameIds(userId: number): Promise<number[]> {
   try {
-    const res = await fetch(
-      `https://games.roblox.com/v2/users/${userId}/games?sortOrder=Asc&limit=50&accessFilter=2`,
-      { headers: { Accept: "application/json" }, ...CACHE }
-    );
-    if (!res.ok) return [];
+    const allGames: GameEntry[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
 
-    const json = (await res.json()) as GamesResponse;
-    const sorted = [...(json.data ?? [])].sort(
+    do {
+      const params = new URLSearchParams({
+        sortOrder: "Asc",
+        limit: "50",
+        accessFilter: "2",
+      });
+      if (cursor) params.set("cursor", cursor);
+
+      const res = await fetch(
+        `https://games.roblox.com/v2/users/${userId}/games?${params}`,
+        { headers: { Accept: "application/json" }, ...CACHE }
+      );
+      if (!res.ok) break;
+
+      const json = (await res.json()) as GamesResponse & {
+        nextPageCursor?: string | null;
+      };
+      allGames.push(...(json.data ?? []));
+      cursor = json.nextPageCursor ?? undefined;
+      pages++;
+    } while (cursor && pages < 20);
+
+    const sorted = [...allGames].sort(
       (a, b) => (b.placeVisits ?? 0) - (a.placeVisits ?? 0)
     );
     return sorted.slice(0, 3).map((g) => g.id);

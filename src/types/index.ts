@@ -88,7 +88,8 @@ export interface PortfolioGame {
   favorites: number;
   genre: string | null;
   verificationScore: number;
-  verificationStatus: "verified" | "unverified";
+  verificationStatus: "verified" | "unverified" | "suspicious" | "role_mismatch";
+  verificationNote?: string;
   isGroupGame: boolean;
   groupName?: string;
   isPrivate: boolean;

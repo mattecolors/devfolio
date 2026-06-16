@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { RobloxImage } from "@/components/ui/RobloxImage";
+import type { FeaturedDeveloper } from "@/lib/featured-developers";
 import { formatNumber } from "@/lib/utils";
 
 interface ExploreProfile {
@@ -19,13 +20,11 @@ interface ExploreProfile {
   hasVerified: boolean;
 }
 
-const FEATURED = [
-  { slug: "Defaultio", label: "Defaultio" },
-  { slug: "asimo3089", label: "asimo3089" },
-  { slug: "Cleanse", label: "Cleanse" },
-];
+interface ExploreClientProps {
+  featured: FeaturedDeveloper[];
+}
 
-export function ExploreClient() {
+export function ExploreClient({ featured }: ExploreClientProps) {
   const searchParams = useSearchParams();
   const [profiles, setProfiles] = useState<ExploreProfile[]>([]);
   const [pagination, setPagination] = useState({
@@ -88,16 +87,39 @@ export function ExploreClient() {
           Featured
         </h2>
         <div className="grid sm:grid-cols-3 gap-4">
-          {FEATURED.map((f) => (
+          {featured.map((f) => (
             <Link
-              key={f.slug}
-              href={`/preview/${f.slug}`}
-              className="surface-card rounded-xl p-5 hover:-translate-y-1 transition-transform"
+              key={f.username}
+              href={`/preview/${f.username}`}
+              className="surface-card surface-card-hover rounded-xl p-5 block"
             >
-              <p className="font-display font-semibold text-content-1">
-                {f.label}
-              </p>
-              <p className="text-xs text-content-3 mt-1">View portfolio →</p>
+              <div className="flex items-center gap-3 mb-3">
+                {f.avatarUrl ? (
+                  <RobloxImage
+                    src={f.avatarUrl}
+                    alt={f.displayName}
+                    width={40}
+                    height={40}
+                    fallbackLetter={f.letter}
+                    fallbackColor={f.avatarBg}
+                    className="w-10 h-10 rounded-full object-cover shrink-0"
+                  />
+                ) : (
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-sm text-white shrink-0"
+                    style={{ backgroundColor: f.avatarBg }}
+                  >
+                    {f.letter}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="font-display font-semibold text-content-1 truncate">
+                    {f.displayName}
+                  </p>
+                  <p className="text-xs text-content-3 truncate">{f.tagline}</p>
+                </div>
+              </div>
+              <p className="text-xs text-content-3">View portfolio →</p>
             </Link>
           ))}
         </div>
@@ -145,8 +167,8 @@ export function ExploreClient() {
         <p className="text-content-3 text-sm">Loading...</p>
       ) : profiles.length === 0 ? (
         <div className="surface-card rounded-xl p-12 text-center">
-          <p className="text-content-2">No developers found</p>
-          <p className="text-sm text-content-3 mt-2">
+          <p className="text-content-1 font-medium">Nothing here yet</p>
+          <p className="text-sm text-content-2 mt-2">
             Try a different search or{" "}
             <Link href="/login" className="text-accent hover:underline">
               claim your profile
@@ -159,19 +181,22 @@ export function ExploreClient() {
             <Link
               key={p.slug}
               href={`/${p.slug}`}
-              className="surface-card surface-card-hover rounded-xl p-5 block transition-transform hover:-translate-y-1"
+              className="surface-card surface-card-hover rounded-xl p-5 block"
             >
               <div className="flex items-center gap-3 mb-3">
                 {p.avatarUrl ? (
-                  <Image
+                  <RobloxImage
                     src={p.avatarUrl}
-                    alt=""
+                    alt={p.displayName}
                     width={40}
                     height={40}
-                    className="rounded-full"
+                    fallbackLetter={p.displayName[0] ?? "?"}
+                    className="w-10 h-10 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-surface-subtle" />
+                  <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center font-display font-bold text-sm text-content-2">
+                    {(p.displayName[0] ?? "?").toUpperCase()}
+                  </div>
                 )}
                 <div className="min-w-0">
                   <p className="font-display font-semibold text-content-1 truncate">
@@ -186,10 +211,11 @@ export function ExploreClient() {
               </div>
               {p.topGameThumb && (
                 <div className="relative w-full h-20 rounded-lg overflow-hidden mb-3 bg-surface-subtle">
-                  <Image
+                  <RobloxImage
                     src={p.topGameThumb}
                     alt=""
                     fill
+                    fallbackLetter={p.displayName[0] ?? "?"}
                     className="object-cover"
                     sizes="200px"
                   />

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Eye, Lock, Star, Users } from "lucide-react";
 import type { CardStyle, PortfolioGame } from "@/types";
 import { cardStyleClass } from "@/lib/theme";
+import { genrePillClass } from "@/lib/genre-colors";
+import { RobloxImage } from "@/components/ui/RobloxImage";
 import { formatGameYear, formatNumber, getLikeRatio } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
@@ -14,14 +15,31 @@ interface GameCardProps {
   cardStyle?: CardStyle;
 }
 
+function verificationLabel(game: PortfolioGame): {
+  text: string;
+  className: string;
+} {
+  if (game.verificationStatus === "verified") {
+    return { text: "Verified ✓", className: "text-accent font-medium" };
+  }
+  if (
+    game.verificationStatus === "role_mismatch" ||
+    game.verificationStatus === "suspicious"
+  ) {
+    return {
+      text: game.verificationNote ?? "Unverified (role mismatch)",
+      className: "text-warm text-[10px]",
+    };
+  }
+  return { text: "Unverified", className: "text-content-3/70" };
+}
+
 export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
   const likeRatio = getLikeRatio(game.likes, game.dislikes);
   const playUrl = `https://www.roblox.com/games/${game.placeId}`;
-  const isVerified = game.verificationStatus === "verified";
-  const showThumbnail = game.thumbnailUrl && !imgFailed && !game.isPrivate;
+  const showThumbnail = game.thumbnailUrl && !game.isPrivate;
   const createdYear = formatGameYear(game.createdAt);
+  const badge = verificationLabel(game);
 
   return (
     <motion.article
@@ -29,38 +47,37 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.25 }}
+      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+      whileHover={{ y: -4 }}
       className={cn(
-        "group rounded-xl overflow-hidden transition-shadow hover:shadow-lg",
+        "group rounded-xl overflow-hidden transition-shadow hover:shadow-lg hover:shadow-accent/5",
         cardStyleClass(cardStyle)
       )}
     >
       <div className="relative aspect-video overflow-hidden bg-surface-subtle">
         {showThumbnail ? (
-          <>
-            {!imgLoaded && <div className="absolute inset-0 skeleton" />}
-            <Image
-              src={game.thumbnailUrl}
-              alt={game.title}
-              fill
-              className={`object-cover transition-opacity duration-300 ${imgLoaded ? "opacity-100" : "opacity-0"}`}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              onLoad={() => setImgLoaded(true)}
-              onError={() => setImgFailed(true)}
-            />
-          </>
+          <RobloxImage
+            src={game.thumbnailUrl}
+            alt={game.title}
+            fill
+            fallbackLetter={game.title[0] ?? "?"}
+            className="object-cover"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-surface-subtle">
             {game.isPrivate ? (
-              <Lock size={28} className="text-amber-600/60" strokeWidth={1.5} />
+              <Lock size={28} className="text-warm/60" strokeWidth={1.5} />
             ) : (
-              <div className="w-full h-full skeleton" />
+              <div className="w-full h-full flex items-center justify-center font-display font-bold text-3xl text-content-3 bg-surface-subtle">
+                {(game.title[0] ?? "?").toUpperCase()}
+              </div>
             )}
           </div>
         )}
 
         {game.isPrivate && (
-          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-600 border border-amber-500/25">
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-warm/15 text-warm border border-warm/25">
             Private
           </span>
         )}
@@ -74,12 +91,17 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
             </h3>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
               {game.genre && (
-                <span className="text-[11px] text-content-3 bg-surface-subtle px-2 py-0.5 rounded-full">
+                <span
+                  className={cn(
+                    "text-[11px] px-2 py-0.5 rounded-full border",
+                    genrePillClass(game.genre)
+                  )}
+                >
                   {game.genre}
                 </span>
               )}
               {game.isGroupGame && game.groupName && (
-                <span className="text-[11px] text-content-3 bg-surface-subtle px-2 py-0.5 rounded-full truncate max-w-[140px]">
+                <span className="text-[11px] text-info bg-info/10 px-2 py-0.5 rounded-full border border-info/20 truncate max-w-[140px]">
                   {game.groupName}
                 </span>
               )}
@@ -92,15 +114,15 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
 
         <div className="flex items-center gap-4 text-[12px] font-mono text-content-2 mb-3">
           <span className="flex items-center gap-1">
-            <Eye size={12} strokeWidth={1.75} />
+            <Eye size={12} strokeWidth={1.75} className="text-accent" />
             {game.isPrivate ? "—" : formatNumber(game.visits)}
           </span>
           <span className="flex items-center gap-1">
-            <Star size={12} strokeWidth={1.75} />
+            <Star size={12} strokeWidth={1.75} className="text-warm" />
             {likeRatio > 0 ? `${likeRatio}%` : "—"}
           </span>
           <span className="flex items-center gap-1">
-            <Users size={12} strokeWidth={1.75} />
+            <Users size={12} strokeWidth={1.75} className="text-info" />
             {game.concurrent > 0 ? (
               formatNumber(game.concurrent)
             ) : (
@@ -118,18 +140,16 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-1">
-          {isVerified ? (
-            <span className="text-[11px] font-medium text-accent">Verified ✓</span>
-          ) : (
-            <span className="text-[11px] text-content-3/70">Unverified</span>
-          )}
+        <div className="flex items-center justify-between pt-1 gap-2">
+          <span className={cn("text-[11px]", badge.className)}>
+            {badge.text}
+          </span>
           {!game.isPrivate && (
             <a
               href={playUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[13px] text-content-2 hover:text-content-1 transition-colors duration-150"
+              className="text-[13px] text-info hover:text-content-1 transition-colors duration-150 shrink-0"
             >
               Play →
             </a>

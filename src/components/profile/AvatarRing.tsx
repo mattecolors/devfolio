@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { useState } from "react";
-import { cn, hashInitialColor } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { RobloxImage } from "@/components/ui/RobloxImage";
 
 interface AvatarRingProps {
   src: string;
@@ -19,42 +18,32 @@ export function AvatarRing({
   size = 96,
   className,
 }: AvatarRingProps) {
-  const [failed, setFailed] = useState(false);
   const ringSize = size + 8;
-  const colors = hashInitialColor(fallbackLetter);
-  const showImage = src && !failed;
 
   return (
     <div
-      className={cn("relative inline-flex", className)}
+      className={`relative inline-flex ${className ?? ""}`}
       style={{ width: ringSize, height: ringSize }}
     >
-      <div
+      <motion.div
         className="absolute inset-0 rounded-full border-2 border-accent"
         aria-hidden
+        animate={{ scale: [1, 1.02, 1] }}
+        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
       />
 
       <div
         className="absolute rounded-full overflow-hidden bg-surface-subtle"
         style={{ top: 4, left: 4, right: 4, bottom: 4 }}
       >
-        {showImage ? (
-          <Image
-            src={src}
-            alt={alt}
-            fill
-            className="object-cover"
-            priority
-            onError={() => setFailed(true)}
-          />
-        ) : (
-          <div
-            className="w-full h-full flex items-center justify-center font-display font-bold text-2xl"
-            style={{ backgroundColor: colors.bg, color: colors.text }}
-          >
-            {fallbackLetter.toUpperCase()}
-          </div>
-        )}
+        <RobloxImage
+          src={src}
+          alt={alt}
+          fill
+          fallbackLetter={fallbackLetter}
+          className="object-cover"
+          priority
+        />
       </div>
     </div>
   );

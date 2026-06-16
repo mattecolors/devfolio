@@ -6,7 +6,7 @@ export async function FeaturedProfiles() {
   const profiles = await getFeaturedDevelopers();
 
   return (
-    <section className="py-14 sm:py-16 px-4 sm:px-6 border-b border-line">
+    <section className="py-10 sm:py-12 px-4 sm:px-6 border-b border-line">
       <div className="max-w-5xl mx-auto">
         <SectionLabel>Featured developers</SectionLabel>
         <h2 className="font-display font-bold text-section text-content-1 mb-8">

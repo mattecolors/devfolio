@@ -9,6 +9,8 @@ interface AnimatedCounterProps {
   duration?: number;
   className?: string;
   formatter?: (n: number) => string;
+  loading?: boolean;
+  flash?: boolean;
 }
 
 export function AnimatedCounter({
@@ -16,13 +18,15 @@ export function AnimatedCounter({
   duration = 1.5,
   className,
   formatter,
+  loading = false,
+  flash = false,
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-50px" });
   const [display, setDisplay] = useState(0);
 
   useEffect(() => {
-    if (!isInView) return;
+    if (!isInView || loading) return;
 
     let start = 0;
     const startTime = performance.now();
@@ -40,14 +44,27 @@ export function AnimatedCounter({
     };
 
     requestAnimationFrame(animate);
-  }, [isInView, value, duration]);
+  }, [isInView, value, duration, loading]);
+
+  if (loading) {
+    return (
+      <span
+        ref={ref}
+        className={cn("inline-block h-9 w-28 skeleton rounded-md", className)}
+      />
+    );
+  }
 
   const formatted = formatter ? formatter(display) : display.toLocaleString();
 
   return (
     <motion.span
       ref={ref}
-      className={cn("font-mono tabular-nums", className)}
+      className={cn(
+        "font-mono tabular-nums transition-colors duration-500",
+        flash && "text-accent",
+        className
+      )}
       initial={{ opacity: 0 }}
       animate={isInView ? { opacity: 1 } : {}}
       transition={{ duration: 0.3 }}

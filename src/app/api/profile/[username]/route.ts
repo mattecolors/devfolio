@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
-import { buildPortfolioProfile } from "@/lib/roblox";
+import {
+  buildPortfolioProfile,
+  getUserByUsername,
+  invalidateUserGameCache,
+} from "@/lib/roblox";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ username: string }> }
 ) {
   const { username } = await params;
+  const refresh = new URL(request.url).searchParams.get("refresh") === "true";
 
   if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return NextResponse.json(
@@ -15,7 +20,16 @@ export async function GET(
   }
 
   try {
-    const profile = await buildPortfolioProfile(username);
+    if (refresh) {
+      const user = await getUserByUsername(username);
+      if (user) {
+        await invalidateUserGameCache(user.id);
+      }
+    }
+
+    const profile = await buildPortfolioProfile(username, undefined, {
+      skipCache: refresh,
+    });
 
     if (!profile) {
       console.error(`[api/profile] user not found: ${username}`);

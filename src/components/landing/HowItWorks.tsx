@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { SectionLabel } from "@/components/ui/SectionLabel";
+import { BackgroundDecor } from "@/components/ui/BackgroundDecor";
 
 const STEPS = [
   {
@@ -26,22 +27,23 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-14 sm:py-16 px-4 sm:px-6 border-b border-line">
-      <div className="max-w-5xl mx-auto">
+    <section
+      id="how-it-works"
+      className="relative py-10 sm:py-12 px-4 sm:px-6 border-b border-line overflow-hidden"
+    >
+      <BackgroundDecor />
+
+      <div className="relative z-10 max-w-5xl mx-auto">
         <SectionLabel>Getting started</SectionLabel>
-        <h2 className="font-display font-bold text-section text-content-1 mb-10">
+        <h2 className="font-display font-bold text-section text-content-1 mb-8">
           How it works
         </h2>
 
-        <div className="grid md:grid-cols-3 gap-8 md:gap-6 relative">
-          {/* Connecting line + dots */}
-          <div className="hidden md:flex absolute top-6 left-[12%] right-[12%] items-center">
-            <div className="flex-1 h-px bg-line" />
-            <div className="w-1.5 h-1.5 rounded-full bg-line mx-1 shrink-0" />
-            <div className="flex-1 h-px bg-line" />
-            <div className="w-1.5 h-1.5 rounded-full bg-line mx-1 shrink-0" />
-            <div className="flex-1 h-px bg-line" />
-          </div>
+        <div className="grid md:grid-cols-3 gap-6 md:gap-5 relative">
+          <div
+            className="hidden md:block absolute top-8 left-[12%] right-[12%] h-px bg-line -z-10 pointer-events-none"
+            aria-hidden
+          />
 
           {STEPS.map((step, i) => (
             <motion.div
@@ -50,9 +52,9 @@ export function HowItWorks() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ delay: i * 0.08 }}
-              className="relative md:pt-2"
+              className="relative z-10 md:pt-2"
             >
-              <span className="font-display text-[3rem] leading-none font-bold text-content-3/50 select-none">
+              <span className="font-display text-[3rem] leading-none font-bold text-content-3/40 select-none">
                 {step.num}
               </span>
               <h3 className="font-display font-semibold text-lg text-content-1 mt-1 mb-1.5">

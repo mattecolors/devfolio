@@ -21,6 +21,7 @@ function dbGameToPortfolio(game: {
   genre: string | null;
   verificationScore: number;
   verificationStatus: string;
+  verificationReason: string | null;
   isGroupGame: boolean;
   groupName: string | null;
   isPrivate: boolean;
@@ -30,7 +31,12 @@ function dbGameToPortfolio(game: {
   const status =
     game.verificationStatus === "verified" || game.verificationScore >= 70
       ? "verified"
-      : "unverified";
+      : game.verificationStatus === "role_mismatch" ||
+          game.verificationReason?.includes("role mismatch")
+        ? "role_mismatch"
+        : game.verificationStatus === "suspicious"
+          ? "suspicious"
+          : "unverified";
 
   return {
     universeId: game.universeId,
@@ -45,6 +51,10 @@ function dbGameToPortfolio(game: {
     genre: game.genre,
     verificationScore: game.verificationScore,
     verificationStatus: status,
+    verificationNote:
+      status === "role_mismatch" || status === "suspicious"
+        ? (game.verificationReason ?? "Unverified (role mismatch)")
+        : undefined,
     isGroupGame: game.isGroupGame,
     groupName: game.groupName ?? undefined,
     isPrivate: game.isPrivate,

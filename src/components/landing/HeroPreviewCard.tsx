@@ -1,7 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
+import { RobloxImage } from "@/components/ui/RobloxImage";
 import type { HeroGameData } from "@/lib/hero-game";
 import { formatHeroVisits } from "@/lib/hero-game";
+import { genrePillClass } from "@/lib/genre-colors";
+import { cn } from "@/lib/utils";
 
 interface HeroPreviewCardProps {
   game: HeroGameData;
@@ -12,7 +14,6 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
 
   return (
     <div className="relative w-full max-w-[320px] mx-auto lg:mx-0 lg:ml-auto h-[360px] overflow-visible">
-      {/* Back card */}
       <div
         className="absolute top-8 left-4 right-4 rounded-xl overflow-hidden -rotate-[6deg] opacity-50 z-0
           bg-white border border-black/10 shadow-[0_4px_24px_rgba(0,0,0,0.08)]
@@ -21,10 +22,11 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
       >
         <div className="aspect-video bg-zinc-200 dark:bg-zinc-800 relative">
           {game.thumbnailUrl && (
-            <Image
+            <RobloxImage
               src={game.thumbnailUrl}
               alt=""
               fill
+              fallbackLetter={game.title[0] ?? "J"}
               className="object-cover opacity-40 blur-[1px]"
               sizes="320px"
             />
@@ -36,25 +38,21 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
         </div>
       </div>
 
-      {/* Front card */}
       <div
-        className="absolute inset-0 z-10 rounded-xl overflow-hidden -rotate-[3deg]
+        className="absolute inset-0 z-10 rounded-xl overflow-hidden -rotate-[3deg] transition-transform duration-300 hover:-rotate-[1deg]
           bg-white border border-black/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)]
           dark:bg-[#1c1c24] dark:border-white/[0.15] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
       >
         <div className="aspect-video bg-zinc-300 dark:bg-zinc-700 relative">
-          {game.thumbnailUrl ? (
-            <Image
-              src={game.thumbnailUrl}
-              alt={game.title}
-              fill
-              className="object-cover"
-              sizes="320px"
-              priority
-            />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-zinc-400 to-zinc-600 dark:from-zinc-600 dark:to-zinc-800" />
-          )}
+          <RobloxImage
+            src={game.thumbnailUrl ?? ""}
+            alt={game.title}
+            fill
+            fallbackLetter={game.title[0] ?? "J"}
+            className="object-cover"
+            sizes="320px"
+            priority
+          />
           <div className="absolute bottom-3 left-3 right-3">
             <div className="h-1.5 w-full rounded-full overflow-hidden bg-zinc-200/80 dark:bg-zinc-800/80">
               <div
@@ -73,7 +71,12 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
             {game.title}
           </h3>
           {game.genre && (
-            <span className="inline-block mt-1 text-[10px] text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
+            <span
+              className={cn(
+                "inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full border",
+                genrePillClass(game.genre)
+              )}
+            >
               {game.genre}
             </span>
           )}

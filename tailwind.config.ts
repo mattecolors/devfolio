@@ -25,6 +25,14 @@ const config: Config = {
           subtle: "var(--accent-subtle)",
           text: "var(--accent-text)",
         },
+        warm: {
+          DEFAULT: "var(--warm)",
+          subtle: "var(--warm-subtle)",
+        },
+        info: {
+          DEFAULT: "var(--info)",
+          subtle: "var(--info-subtle)",
+        },
         line: {
           DEFAULT: "var(--border)",
           subtle: "var(--border-subtle)",
@@ -43,6 +51,8 @@ const config: Config = {
         shimmer: "shimmer 2s infinite linear",
         ticker: "ticker 30s linear infinite",
         "ring-draw": "ringDraw 0.6s ease-out forwards",
+        "float-slow": "floatSlow 8s ease-in-out infinite",
+        "float-slower": "floatSlow 12s ease-in-out infinite",
       },
       keyframes: {
         shimmer: {
@@ -57,6 +67,14 @@ const config: Config = {
           "0%": { strokeDashoffset: "283" },
           "100%": { strokeDashoffset: "0" },
         },
+        floatSlow: {
+          "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+          "50%": { transform: "translateY(-8px) rotate(3deg)" },
+        },
+      },
+      backgroundImage: {
+        "mesh-gradient":
+          "radial-gradient(ellipse at 20% 30%, var(--accent-subtle) 0%, transparent 50%), radial-gradient(ellipse at 80% 70%, var(--info-subtle) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, var(--warm-subtle) 0%, transparent 60%)",
       },
       boxShadow: {
         card: "0 4px 24px rgba(0, 0, 0, 0.15)",

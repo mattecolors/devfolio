@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { HeroPreviewCard } from "@/components/landing/HeroPreviewCard";
+import { BackgroundDecor } from "@/components/ui/BackgroundDecor";
 import type { HeroGameData } from "@/lib/hero-game";
 
 interface HeroSectionProps {
@@ -34,10 +35,11 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
   };
 
   return (
-    <section className="relative min-h-screen flex items-center pt-14 noise-texture border-b border-line overflow-visible">
+    <section className="relative min-h-[85vh] flex items-center pt-14 noise-texture border-b border-line overflow-visible">
       <div className="absolute inset-0 dot-grid pointer-events-none" />
+      <BackgroundDecor />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 w-full py-12">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 w-full py-10 sm:py-12">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
           <motion.div
             initial={{ opacity: 0, y: 12 }}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 export function Footer() {
+  const year = new Date().getFullYear();
+
   return (
     <footer className="border-t border-line bg-surface-raised">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-sm text-content-3">
@@ -18,7 +20,7 @@ export function Footer() {
           </Link>
         </div>
 
-        <span>© 2025 DevFolio</span>
+        <span>© {year} DevFolio</span>
       </div>
     </footer>
   );

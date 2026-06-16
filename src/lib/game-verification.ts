@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { getUserById, getUserGroupRoles } from "@/lib/roblox";
+import { getUserById, getUserGroupRoles, getGroupInfo } from "@/lib/roblox";
+import { assessGroupRoleTrust } from "@/lib/group-roles";
 
 export async function verifyGameForUser(
   userId: string,
@@ -28,7 +29,7 @@ export async function verifyGameForUser(
   }
 
   let robloxUser;
-  let groups: { group: { name: string }; role: { name: string } }[] = [];
+  let groups: Awaited<ReturnType<typeof getUserGroupRoles>> = [];
 
   try {
     robloxUser = await getUserById(parseInt(user.robloxId, 10));
@@ -53,14 +54,45 @@ export async function verifyGameForUser(
     : { data: [] };
   const detail = gameDetails.data?.[0];
 
+  let groupContext = "";
+  if (game.isGroupGame) {
+    const userRole = game.groupName
+      ? groups.find((g) => g.group.name === game.groupName)
+      : groups[0];
+    const groupId = game.groupId
+      ? parseInt(game.groupId, 10)
+      : userRole?.group.id;
+
+    if (groupId && userRole) {
+      const groupInfo = await getGroupInfo(groupId);
+      if (groupInfo) {
+        const trust = assessGroupRoleTrust({
+          roleName: userRole.role.name,
+          roleRank: userRole.role.rank,
+          userId: parseInt(user.robloxId, 10),
+          groupOwnerId: groupInfo.owner.userId,
+        });
+        groupContext = `
+Group verification context:
+- Group owner userId: ${groupInfo.owner.userId}
+- Group member count: ${groupInfo.memberCount}
+- User's role name: ${userRole.role.name}
+- User's role rank: ${userRole.role.rank} (0-255 scale; rank 1 is default member)
+- Trust assessment: ${trust.trustLevel}
+- Include in verification: ${trust.includeInVerification}
+NOTE: A "rank 1 Owner" in a large group is almost certainly a joke-rename of the default member rank.`;
+      }
+    }
+  }
+
   const prompt = `You are verifying whether a Roblox developer genuinely contributed to a game.
 
 User info:
 - Username: ${user.robloxUsername}
 - Roblox ID: ${user.robloxId}
 - Account created: ${robloxUser.created}
-- Groups and roles: ${JSON.stringify(groups.map((g) => ({ group: g.group.name, role: g.role.name })))}
-
+- Groups and roles: ${JSON.stringify(groups.map((g) => ({ group: g.group.name, role: g.role.name, rank: g.role.rank })))}
+${groupContext}
 Game info:
 - Title: ${game.title}
 - Universe ID: ${game.universeId}

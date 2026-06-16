@@ -78,6 +78,23 @@ export async function cacheSet<T>(
   await setInRedis(key, data, ttl);
 }
 
+export async function cacheDelete(key: string): Promise<void> {
+  memoryCache.delete(key);
+
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return;
+
+  try {
+    await fetch(`${url}/del/${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // ignore
+  }
+}
+
 export async function cacheGetOrSet<T>(
   key: string,
   fetcher: () => Promise<T>,

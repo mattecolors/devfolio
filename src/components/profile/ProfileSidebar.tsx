@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Gamepad2, Star, Users } from "lucide-react";
+import { Eye, Gamepad2, Star, Users, RefreshCw } from "lucide-react";
 import {
   Twitter,
   Youtube,
@@ -12,11 +12,16 @@ import type { PortfolioProfile, SocialLinks } from "@/types";
 import { AvatarRing } from "@/components/profile/AvatarRing";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { ShareButton } from "@/components/profile/ShareButton";
+import { Button } from "@/components/ui/Button";
 import { formatNumber, formatRelativeTime } from "@/lib/utils";
 
 interface ProfileSidebarProps {
   profile: PortfolioProfile;
   onShare: () => void;
+  loading?: boolean;
+  statsFlash?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
 const SOCIAL_CONFIG: {
@@ -31,7 +36,21 @@ const SOCIAL_CONFIG: {
   { key: "website", label: "Website", icon: Globe },
 ];
 
-export function ProfileSidebar({ profile, onShare }: ProfileSidebarProps) {
+const STAT_ICON_COLORS = [
+  "text-accent",
+  "text-info",
+  "text-warm",
+  "text-accent",
+];
+
+export function ProfileSidebar({
+  profile,
+  onShare,
+  loading = false,
+  statsFlash = false,
+  onRefresh,
+  refreshing = false,
+}: ProfileSidebarProps) {
   const stats = [
     {
       icon: Eye,
@@ -99,27 +118,34 @@ export function ProfileSidebar({ profile, onShare }: ProfileSidebarProps) {
       </div>
 
       <div className="mt-8 space-y-6">
-        {stats.map((stat) => (
+        {stats.map((stat, i) => (
           <div key={stat.label} className="flex items-start gap-3">
             <stat.icon
               size={18}
-              className="text-content-3 shrink-0 mt-1.5"
+              className={`${STAT_ICON_COLORS[i]} shrink-0 mt-1.5`}
               strokeWidth={1.75}
             />
             <div>
               <div className="flex items-baseline gap-1">
-                <AnimatedCounter
-                  value={stat.value}
-                  formatter={stat.format}
-                  className="font-mono text-[36px] font-semibold text-content-1 leading-none tracking-tight"
-                />
-                {stat.suffix && (
+                {loading ? (
+                  <div className="h-9 w-28 skeleton rounded-md" />
+                ) : (
+                  <AnimatedCounter
+                    value={stat.value}
+                    formatter={stat.format}
+                    flash={statsFlash}
+                    className="font-mono text-[36px] font-semibold text-content-1 leading-none tracking-tight"
+                  />
+                )}
+                {!loading && stat.suffix && (
                   <span className="font-mono text-xl font-semibold text-content-1">
                     {stat.suffix}
                   </span>
                 )}
               </div>
-              <span className="text-sm text-content-3 mt-1 block">{stat.label}</span>
+              <span className="text-sm text-content-3 mt-1 block">
+                {stat.label}
+              </span>
             </div>
           </div>
         ))}
@@ -156,12 +182,30 @@ export function ProfileSidebar({ profile, onShare }: ProfileSidebarProps) {
         </div>
       </div>
 
-      <p className="text-xs text-content-3 mt-6">
-        Updated {formatRelativeTime(profile.lastUpdated)}
-        {profile.cached && " · cached"}
-      </p>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <p className="text-xs text-content-3">
+          Last synced {formatRelativeTime(profile.lastUpdated)}
+          {profile.cached && " · cached"}
+        </p>
+        {onRefresh && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="border border-line h-7 text-xs"
+            onClick={onRefresh}
+            disabled={refreshing}
+          >
+            <RefreshCw
+              size={12}
+              className={refreshing ? "animate-spin mr-1" : "mr-1"}
+            />
+            {refreshing ? "Refreshing..." : "Refresh stats"}
+          </Button>
+        )}
+      </div>
 
-      <div className="mt-6 hidden lg:block">
+      <div className="mt-4 hidden lg:block">
         <ShareButton onCopied={onShare} />
       </div>
     </aside>

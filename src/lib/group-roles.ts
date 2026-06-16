@@ -1,33 +1,184 @@
+const PRIVILEGED_KEYWORDS = [
+  "owner",
+  "co-owner",
+  "coowner",
+  "co owner",
+  "founder",
+  "co-founder",
+  "cofounder",
+  "creator",
+  "director",
+  "executive",
+  "president",
+  "ceo",
+  "lead",
+  "developer",
+  "dev",
+  "game developer",
+  "game dev",
+  "head developer",
+  "head dev",
+  "lead developer",
+  "lead dev",
+  "senior developer",
+  "senior dev",
+  "administrator",
+  "admin",
+  "head admin",
+  "senior admin",
+  "manager",
+  "head manager",
+  "supervisor",
+  "producer",
+];
+
 const DEV_KEYWORDS = [
-  "owner", "co-owner", "coowner", "co owner", "founder", "co-founder", "cofounder",
-  "creator", "studio head", "director", "executive", "president", "ceo", "lead",
-  "developer", "dev", "game developer", "game dev", "head developer", "head dev",
-  "lead developer", "lead dev", "senior developer", "senior dev", "jr developer",
-  "jr dev", "junior developer", "junior dev", "principal developer",
-  "software developer", "software engineer", "engineer", "programmer",
-  "scripter", "head scripter", "lead scripter", "senior scripter",
-  "builder", "head builder", "lead builder", "senior builder",
-  "animator", "head animator", "lead animator", "rigger",
-  "3d artist", "2d artist", "ui designer", "ux designer", "ui/ux",
-  "artist", "graphic designer", "vfx artist", "sfx artist",
-  "manager", "head manager", "operations manager", "project manager",
-  "administrator", "admin", "head admin", "senior admin",
-  "supervisor", "coordinator", "producer", "product manager",
-  "community manager", "content manager", "asset manager",
-  "staff", "head staff", "senior staff", "team member", "contributor",
-  "content creator", "content dev", "content developer",
-  "tester", "qa tester", "quality assurance", "beta tester",
-  "intern", "trial developer", "trial dev", "trial member",
-  "assistant developer", "assistant dev", "assistant",
-  "associate developer", "associate",
+  ...PRIVILEGED_KEYWORDS,
+  "studio head",
+  "jr developer",
+  "jr dev",
+  "junior developer",
+  "junior dev",
+  "principal developer",
+  "software developer",
+  "software engineer",
+  "engineer",
+  "programmer",
+  "scripter",
+  "head scripter",
+  "lead scripter",
+  "senior scripter",
+  "builder",
+  "head builder",
+  "lead builder",
+  "senior builder",
+  "animator",
+  "head animator",
+  "lead animator",
+  "rigger",
+  "3d artist",
+  "2d artist",
+  "ui designer",
+  "ux designer",
+  "ui/ux",
+  "artist",
+  "graphic designer",
+  "vfx artist",
+  "sfx artist",
+  "operations manager",
+  "project manager",
+  "community manager",
+  "content manager",
+  "asset manager",
+  "staff",
+  "head staff",
+  "senior staff",
+  "team member",
+  "contributor",
+  "content creator",
+  "content dev",
+  "content developer",
+  "tester",
+  "qa tester",
+  "quality assurance",
+  "beta tester",
+  "intern",
+  "trial developer",
+  "trial dev",
+  "trial member",
+  "assistant developer",
+  "assistant dev",
+  "assistant",
+  "associate developer",
+  "associate",
 ];
 
 const EXCLUDED_RANK_NAMES = [
-  "member", "player", "visitor", "guest", "fan", "follower", "vip",
+  "member",
+  "player",
+  "visitor",
+  "guest",
+  "fan",
+  "follower",
+  "vip",
 ];
+
+export type RoleTrustLevel =
+  | "verified_owner"
+  | "trusted_role"
+  | "suspicious_rank"
+  | "role_name_mismatch"
+  | "low_rank";
+
+export interface RoleTrustAssessment {
+  trustLevel: RoleTrustLevel;
+  includeInVerification: boolean;
+  displayNote?: string;
+}
+
+export function matchesPrivilegedKeyword(roleName: string): boolean {
+  const lower = roleName.toLowerCase().trim();
+  return PRIVILEGED_KEYWORDS.some((keyword) => lower.includes(keyword));
+}
+
+/** Rank 0–5 with a privileged-sounding name = joke-rename pattern. */
+export function isSuspiciousRenamedRank(
+  roleName: string,
+  rank: number
+): boolean {
+  return rank <= 5 && matchesPrivilegedKeyword(roleName);
+}
+
+export function assessGroupRoleTrust(input: {
+  roleName: string;
+  roleRank: number;
+  userId: number;
+  groupOwnerId: number;
+}): RoleTrustAssessment {
+  const { roleName, roleRank, userId, groupOwnerId } = input;
+
+  if (userId === groupOwnerId) {
+    return {
+      trustLevel: "verified_owner",
+      includeInVerification: true,
+    };
+  }
+
+  if (matchesPrivilegedKeyword(roleName) && userId !== groupOwnerId) {
+    return {
+      trustLevel: "role_name_mismatch",
+      includeInVerification: false,
+      displayNote: "Unverified (role mismatch)",
+    };
+  }
+
+  if (isSuspiciousRenamedRank(roleName, roleRank)) {
+    return {
+      trustLevel: "suspicious_rank",
+      includeInVerification: false,
+      displayNote: "Unverified (role mismatch)",
+    };
+  }
+
+  if (isDeveloperRole(roleName, roleRank)) {
+    return {
+      trustLevel: "trusted_role",
+      includeInVerification: true,
+    };
+  }
+
+  return {
+    trustLevel: "low_rank",
+    includeInVerification: false,
+  };
+}
 
 export function isDeveloperRole(roleName: string, rank: number): boolean {
   const lower = roleName.toLowerCase().trim();
+
+  if (isSuspiciousRenamedRank(roleName, rank)) {
+    return false;
+  }
 
   if (lower === "mod" || lower === "moderator") {
     return rank >= 100;

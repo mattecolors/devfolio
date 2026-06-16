@@ -3,8 +3,11 @@ import Link from "next/link";
 import { Navbar } from "@/components/landing/Navbar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { ExploreClient } from "@/components/explore/ExploreClient";
+import { getFeaturedDevelopers } from "@/lib/featured-developers";
 
-export default function ExplorePage() {
+export default async function ExplorePage() {
+  const featured = await getFeaturedDevelopers();
+
   return (
     <main className="min-h-screen pb-16 sm:pb-0 bg-surface">
       <Navbar />
@@ -18,7 +21,7 @@ export default function ExplorePage() {
         </p>
 
         <Suspense fallback={<p className="text-content-3">Loading...</p>}>
-          <ExploreClient />
+          <ExploreClient featured={featured} />
         </Suspense>
 
         <p className="mt-12 text-center text-sm text-content-3">

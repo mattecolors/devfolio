@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Gamepad2 } from "lucide-react";
+import { Gamepad2, Search } from "lucide-react";
 import type { CardStyle, PortfolioGame } from "@/types";
 import { GameCard } from "@/components/profile/GameCard";
 import { GameCardSkeleton } from "@/components/ui/Skeleton";
@@ -33,16 +33,23 @@ export function GameGrid({
     return (
       <div className="surface-card rounded-xl p-12 text-center">
         <Gamepad2
-          size={32}
+          size={36}
           className="mx-auto text-content-3 mb-4"
           strokeWidth={1.5}
         />
-        <p className="text-content-1 font-medium mb-2">No public games found</p>
-        <p className="text-sm text-content-3 max-w-sm mx-auto">
+        <p className="text-content-1 font-medium mb-2">
+          Nothing here yet
+        </p>
+        <p className="text-sm text-content-2 max-w-sm mx-auto leading-relaxed">
           {!includeGroupGames
             ? "Try enabling \"Include group games\" — you may have contributions through Roblox groups."
-            : "This developer may not have any public games, or they may all be private."}
+            : "Try adjusting your filters or check back later — this developer may not have public games right now."}
         </p>
+        <Search
+          size={20}
+          className="mx-auto mt-4 text-content-3/40"
+          strokeWidth={1.5}
+        />
       </div>
     );
   }

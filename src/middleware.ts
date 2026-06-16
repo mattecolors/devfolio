@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { auth } from "@/auth";
 
 const RESERVED = new Set([
   "preview",
@@ -13,10 +14,21 @@ const RESERVED = new Set([
   "auth",
 ]);
 
-export function middleware(request: NextRequest) {
-  const segment = request.nextUrl.pathname.split("/")[1]?.toLowerCase();
+const PROTECTED_PREFIXES = ["/dashboard", "/onboard"];
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const segment = pathname.split("/")[1]?.toLowerCase();
 
   if (segment && RESERVED.has(segment)) {
+    if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
+      const session = await auth();
+      if (!session?.user) {
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("callbackUrl", pathname);
+        return NextResponse.redirect(loginUrl);
+      }
+    }
     return NextResponse.next();
   }
 

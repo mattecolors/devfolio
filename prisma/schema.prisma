@@ -8,41 +8,122 @@ datasource db {
 }
 
 model User {
-  id             String   @id @default(cuid())
-  robloxId       String   @unique
+  id             String          @id @default(cuid())
+  name           String?
+  email          String?         @unique
+  emailVerified  DateTime?
+  image          String?
+  robloxId       String          @unique
   robloxUsername String
   displayName    String
   avatarUrl      String
-  slug           String   @unique
-  bio            String?
-  tagline        String?
-  theme          Json
-  socialLinks    Json
-  isPublic       Boolean  @default(true)
-  createdAt      DateTime @default(now())
+  slug           String          @unique
+  bio            String?         @db.VarChar(280)
+  tagline        String?         @db.VarChar(80)
+  theme          Json            @default("{}")
+  socialLinks    Json            @default("{}")
+  isPublic       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
   games          Game[]
+  customSections CustomSection[]
+  accounts       Account[]
+  sessions       Session[]
+  profileViews   ProfileView[]
 }
 
 model Game {
-  id                 String   @id @default(cuid())
-  universeId         String
-  placeId            String
-  title              String
-  thumbnailUrl       String
-  visits             BigInt
-  likes              Int
-  dislikes           Int
-  concurrent         Int
-  favorites          Int
-  genre              String
-  verificationScore  Int      @default(0)
-  verificationStatus String   @default("claimed")
-  isVisible          Boolean  @default(true)
-  sortOrder          Int
-  userId             String
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lastSynced         DateTime
-  createdAt          DateTime @default(now())
+  id                  String   @id @default(cuid())
+  universeId          String
+  placeId             String
+  title               String
+  thumbnailUrl        String?
+  visits              BigInt   @default(0)
+  likes               Int      @default(0)
+  dislikes            Int      @default(0)
+  concurrent          Int      @default(0)
+  favorites           Int      @default(0)
+  genre               String?
+  isGroupGame         Boolean  @default(false)
+  groupId             String?
+  groupName           String?
+  verificationScore   Int      @default(0)
+  verificationStatus  String   @default("pending")
+  verificationReason  String?
+  isVisible           Boolean  @default(true)
+  isPrivate           Boolean  @default(false)
+  sortOrder           Int      @default(0)
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastSynced          DateTime @default(now())
+  createdAt           DateTime @default(now())
 
   @@unique([userId, universeId])
+  @@index([userId, sortOrder])
+}
+
+model CustomSection {
+  id        String  @id @default(cuid())
+  type      String
+  content   Json
+  sortOrder Int     @default(0)
+  isVisible Boolean @default(true)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sortOrder])
+}
+
+model ProfileView {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  viewedAt DateTime @default(now())
+
+  @@index([userId, viewedAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model BioVerification {
+  id        String   @id @default(cuid())
+  robloxId  String
+  username  String
+  code      String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([robloxId])
 }

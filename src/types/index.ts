@@ -118,6 +118,8 @@ export interface PortfolioProfile {
   lastUpdated: string;
   cached: boolean;
   apiError?: boolean;
+  slug?: string;
+  isClaimed?: boolean;
 }
 
 export const ACCENT_PRESETS: Record<

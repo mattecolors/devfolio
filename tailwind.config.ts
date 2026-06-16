@@ -41,7 +41,7 @@ const config: Config = {
       },
       animation: {
         shimmer: "shimmer 2s infinite linear",
-        ticker: "ticker 50s linear infinite",
+        ticker: "ticker 30s linear infinite",
         "ring-draw": "ringDraw 0.6s ease-out forwards",
       },
       keyframes: {
@@ -51,7 +51,7 @@ const config: Config = {
         },
         ticker: {
           "0%": { transform: "translateX(0)" },
-          "100%": { transform: "translateX(-50%)" },
+          "100%": { transform: "translateX(-33.333%)" },
         },
         ringDraw: {
           "0%": { strokeDashoffset: "283" },

@@ -1,50 +1,101 @@
-export function HeroPreviewCard() {
+import Image from "next/image";
+import Link from "next/link";
+import type { HeroGameData } from "@/lib/hero-game";
+import { formatHeroVisits } from "@/lib/hero-game";
+
+interface HeroPreviewCardProps {
+  game: HeroGameData;
+}
+
+export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
+  const likeWidth = game.likeRatio > 0 ? `${game.likeRatio}%` : "0%";
+
   return (
-    <div className="relative w-full max-w-[320px] mx-auto lg:mx-0 lg:ml-auto h-[340px]">
+    <div className="relative w-full max-w-[320px] mx-auto lg:mx-0 lg:ml-auto h-[360px] overflow-visible">
       {/* Back card */}
       <div
-        className="absolute top-6 left-6 right-0 bg-surface-raised border border-line rounded-xl overflow-hidden -rotate-[6deg] shadow-[0_4px_24px_rgba(0,0,0,0.15)]"
+        className="absolute top-8 left-4 right-4 rounded-xl overflow-hidden -rotate-[6deg] opacity-50 z-0
+          bg-white border border-black/10 shadow-[0_4px_24px_rgba(0,0,0,0.08)]
+          dark:bg-[#1c1c24] dark:border-white/10 dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]"
         aria-hidden
       >
-        <div className="aspect-video bg-zinc-800" />
+        <div className="aspect-video bg-zinc-200 dark:bg-zinc-800 relative">
+          {game.thumbnailUrl && (
+            <Image
+              src={game.thumbnailUrl}
+              alt=""
+              fill
+              className="object-cover opacity-40 blur-[1px]"
+              sizes="320px"
+            />
+          )}
+        </div>
         <div className="p-3 space-y-2">
-          <div className="h-3 w-2/3 bg-zinc-700 rounded" />
-          <div className="h-2 w-1/3 bg-zinc-800 rounded" />
+          <div className="h-3 w-2/3 rounded bg-zinc-100 dark:bg-zinc-700" />
+          <div className="h-2 w-1/3 rounded bg-zinc-50 dark:bg-zinc-800" />
         </div>
       </div>
 
       {/* Front card */}
-      <div className="absolute inset-0 bg-surface-raised border border-line rounded-xl overflow-hidden -rotate-[3deg] shadow-[0_4px_24px_rgba(0,0,0,0.15)]">
-        <div className="aspect-video bg-zinc-700 relative">
+      <div
+        className="absolute inset-0 z-10 rounded-xl overflow-hidden -rotate-[3deg]
+          bg-white border border-black/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)]
+          dark:bg-[#1c1c24] dark:border-white/[0.15] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+      >
+        <div className="aspect-video bg-zinc-300 dark:bg-zinc-700 relative">
+          {game.thumbnailUrl ? (
+            <Image
+              src={game.thumbnailUrl}
+              alt={game.title}
+              fill
+              className="object-cover"
+              sizes="320px"
+              priority
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-zinc-400 to-zinc-600 dark:from-zinc-600 dark:to-zinc-800" />
+          )}
           <div className="absolute bottom-3 left-3 right-3">
-            <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
-              <div className="h-full w-[87%] bg-accent rounded-full" />
+            <div className="h-1.5 w-full rounded-full overflow-hidden bg-zinc-200/80 dark:bg-zinc-800/80">
+              <div
+                className="h-full rounded-full bg-[#34d399]"
+                style={{ width: likeWidth }}
+              />
             </div>
-            <p className="text-[10px] text-content-3 mt-1 font-mono">87% liked</p>
+            <p className="text-[10px] mt-1 font-mono text-white drop-shadow-sm">
+              {game.likeRatio > 0 ? `${game.likeRatio}% liked` : "No ratings yet"}
+            </p>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="font-display font-semibold text-[15px] text-content-1">
-                Neon Obby
-              </h3>
-              <span className="inline-block mt-1 text-[10px] text-content-3 bg-surface-subtle px-2 py-0.5 rounded-full">
-                Adventure
-              </span>
-            </div>
+          <h3 className="font-display font-semibold text-[15px] text-[#09090b] dark:text-white truncate">
+            {game.title}
+          </h3>
+          {game.genre && (
+            <span className="inline-block mt-1 text-[10px] text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
+              {game.genre}
+            </span>
+          )}
+
+          <div className="flex items-center gap-3 mt-2.5 text-[11px] font-mono text-zinc-600 dark:text-zinc-400">
+            <span>{formatHeroVisits(game.visits)}</span>
+            <span>·</span>
+            <span>{game.playing.toLocaleString()} playing</span>
           </div>
 
-          <div className="flex items-center gap-3 mt-2.5 text-[11px] font-mono text-content-2">
-            <span>1.2M visits</span>
-            <span className="text-content-3">·</span>
-            <span>342 playing</span>
-          </div>
-
-          <div className="mt-3 pt-3 border-t border-line flex items-center justify-between">
-            <span className="text-[10px] font-medium text-accent">Verified ✓</span>
-            <span className="text-[11px] text-content-2">Play →</span>
+          <div className="mt-3 pt-3 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
+            <span className="text-[10px] font-medium text-[#34d399]">
+              Verified ✓
+            </span>
+            <Link
+              href={game.playUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-zinc-600 dark:text-zinc-400 hover:text-[#34d399] transition-colors"
+            >
+              Play →
+            </Link>
           </div>
         </div>
       </div>

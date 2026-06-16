@@ -1,17 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { NavHowItWorks, scrollToGetStarted } from "@/components/landing/NavLinks";
+import { NavHowItWorks } from "@/components/landing/NavLinks";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const pathname = usePathname();
-  const router = useRouter();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -19,14 +16,6 @@ export function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  const handleGetStarted = () => {
-    if (pathname === "/") {
-      scrollToGetStarted();
-    } else {
-      router.push("/#get-started");
-    }
-  };
 
   return (
     <nav
@@ -57,9 +46,9 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button size="sm" onClick={handleGetStarted}>
-            Get started
-          </Button>
+          <Link href="/login">
+            <Button size="sm">Get started</Button>
+          </Link>
         </div>
       </div>
     </nav>

@@ -10,7 +10,10 @@ export function HomeScrollHandler() {
     if (pathname !== "/") return;
 
     const hash = window.location.hash;
-    if (!hash) return;
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return;
+    }
 
     const id = hash.replace("#", "");
     const el = document.getElementById(id);

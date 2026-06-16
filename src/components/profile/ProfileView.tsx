@@ -7,6 +7,9 @@ import { GameGrid } from "@/components/profile/GameGrid";
 import { GameFilterBar } from "@/components/profile/GameFilterBar";
 import { MobileStatsStrip } from "@/components/profile/MobileStatsStrip";
 import { PreviewModePill } from "@/components/profile/PreviewModePill";
+import { ClaimNudge } from "@/components/profile/ClaimNudge";
+import { ClaimBanner } from "@/components/profile/ClaimBanner";
+import { ProfileThemeWrapper } from "@/components/profile/ProfileThemeWrapper";
 import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 import { Watermark } from "@/components/profile/Watermark";
 import { ShareButton } from "@/components/profile/ShareButton";
@@ -23,12 +26,14 @@ interface ProfileViewProps {
   profile: PortfolioProfile;
   loading?: boolean;
   isPreview?: boolean;
+  showClaimBanner?: boolean;
 }
 
 export function ProfileView({
   profile,
   loading,
   isPreview = false,
+  showClaimBanner = false,
 }: ProfileViewProps) {
   const [sort, setSort] = useState<SortOption>("visits-desc");
   const [filter, setFilter] = useState<FilterOption>("all");
@@ -52,10 +57,14 @@ export function ProfileView({
   );
 
   return (
-    <div className="min-h-screen noise-texture bg-surface">
+    <ProfileThemeWrapper theme={profile.theme} className="noise-texture">
       <ProfileBackButton />
 
       {isPreview && <PreviewModePill username={profile.robloxUsername} />}
+      {isPreview && showClaimBanner && (
+        <ClaimBanner username={profile.robloxUsername} />
+      )}
+      {isPreview && <ClaimNudge />}
 
       {profile.apiError && (
         <div className="relative z-10 bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-sm text-content-2">
@@ -87,11 +96,7 @@ export function ProfileView({
                 </span>
               </div>
               <div className="lg:hidden">
-                <ShareButton
-                  username={profile.robloxUsername}
-                  displayName={profile.displayName}
-                  onCopied={handleShareCopied}
-                />
+                <ShareButton onCopied={handleShareCopied} />
               </div>
             </div>
 
@@ -110,6 +115,7 @@ export function ProfileView({
               games={filteredGames}
               loading={loading}
               includeGroupGames={includeGroupGames}
+              cardStyle={profile.theme.cardStyle}
             />
           </div>
         </div>
@@ -122,6 +128,6 @@ export function ProfileView({
         visible={toastVisible}
         onDismiss={() => setToastVisible(false)}
       />
-    </div>
+    </ProfileThemeWrapper>
   );
 }

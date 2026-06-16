@@ -1,53 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { HeroPreviewCard } from "@/components/landing/HeroPreviewCard";
-import { scrollToGetStarted } from "@/components/landing/NavLinks";
+import type { HeroGameData } from "@/lib/hero-game";
 
-export function HeroSection() {
-  const [username, setUsername] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+interface HeroSectionProps {
+  heroGame: HeroGameData;
+}
+
+export function HeroSection({ heroGame }: HeroSectionProps) {
   const router = useRouter();
 
-  const goToPreview = async (trimmed: string) => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await fetch(`/api/profile/${encodeURIComponent(trimmed)}`);
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error ?? "User not found on Roblox");
-        setLoading(false);
-        return;
-      }
-      router.push(`/preview/${trimmed}`);
-    } catch {
-      setError("Something went wrong. Try again.");
-      setLoading(false);
-    }
+  const goToPreview = async (username: string) => {
+    router.push(`/preview/${username}`);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const trimmed = username.trim();
+    const form = e.currentTarget;
+    const input = form.elements.namedItem("username") as HTMLInputElement;
+    const trimmed = input?.value.trim() ?? "";
+
     if (!trimmed) {
-      setError("Enter your Roblox username");
       return;
     }
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(trimmed)) {
-      setError("Invalid Roblox username");
       return;
     }
     goToPreview(trimmed);
   };
 
   return (
-    <section className="relative min-h-screen flex items-center pt-14 noise-texture border-b border-line">
+    <section className="relative min-h-screen flex items-center pt-14 noise-texture border-b border-line overflow-visible">
       <div className="absolute inset-0 dot-grid pointer-events-none" />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 w-full py-12">
@@ -80,37 +67,32 @@ export function HeroSection() {
               <form onSubmit={handleSubmit} className="space-y-2">
                 <div className="flex gap-2">
                   <input
+                    name="username"
                     type="text"
-                    value={username}
-                    onChange={(e) => {
-                      setUsername(e.target.value);
-                      setError("");
-                    }}
                     placeholder="@username"
                     className="flex-1 h-11 px-3 rounded-lg bg-surface-raised border border-line text-sm text-content-1 placeholder:text-content-3 focus:outline-none focus:border-content-3 transition-colors font-mono"
-                    disabled={loading}
                   />
-                  <Button type="submit" size="md" disabled={loading}>
-                    {loading ? "..." : "Go"}
+                  <Button type="submit" size="md">
+                    Go
                   </Button>
                 </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
                 <p className="text-xs text-content-3">
                   Enter your Roblox username to preview your portfolio
                 </p>
               </form>
 
               <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-                <Button size="lg" onClick={() => scrollToGetStarted()}>
-                  Claim your page
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => goToPreview("builderman")}
+                <Link href="/login">
+                  <Button type="button" size="lg">
+                    Claim your page
+                  </Button>
+                </Link>
+                <Link
+                  href="/preview/Defaultio"
                   className="text-[15px] text-content-2 hover:text-content-1 transition-colors duration-150"
                 >
                   See an example →
-                </button>
+                </Link>
               </div>
             </div>
           </motion.div>
@@ -119,9 +101,9 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="hidden sm:flex justify-center lg:justify-end"
+            className="hidden sm:flex justify-center lg:justify-end overflow-visible"
           >
-            <HeroPreviewCard />
+            <HeroPreviewCard game={heroGame} />
           </motion.div>
         </div>
       </div>

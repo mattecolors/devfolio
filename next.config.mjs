@@ -4,6 +4,7 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "**.rbxcdn.com" },
       { protocol: "https", hostname: "**.roblox.com" },
+      { protocol: "https", hostname: "thumbnails.roblox.com" },
     ],
   },
 };

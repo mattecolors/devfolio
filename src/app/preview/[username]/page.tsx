@@ -13,21 +13,32 @@ export default function PreviewProfilePage() {
   const [profile, setProfile] = useState<PortfolioProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isClaimed, setIsClaimed] = useState(false);
 
   useEffect(() => {
     async function fetchProfile() {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`/api/profile/${encodeURIComponent(username)}`);
-        if (!res.ok) {
-          const data = await res.json();
+        const [profileRes, claimedRes] = await Promise.all([
+          fetch(`/api/profile/${encodeURIComponent(username)}`),
+          fetch(`/api/profile/claimed?username=${encodeURIComponent(username)}`),
+        ]);
+
+        if (!profileRes.ok) {
+          const data = await profileRes.json();
           setError(data.error ?? "Failed to load profile");
           setLoading(false);
           return;
         }
-        const data = await res.json();
+
+        const data = await profileRes.json();
         setProfile(data);
+
+        if (claimedRes.ok) {
+          const claimedData = await claimedRes.json();
+          setIsClaimed(claimedData.claimed);
+        }
       } catch {
         setError("Failed to connect. Try again.");
       }
@@ -45,5 +56,11 @@ export default function PreviewProfilePage() {
     return <ProfileNotFound username={username} error={error} />;
   }
 
-  return <ProfileView profile={profile} isPreview />;
+  return (
+    <ProfileView
+      profile={profile}
+      isPreview
+      showClaimBanner={!isClaimed}
+    />
+  );
 }

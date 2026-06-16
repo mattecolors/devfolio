@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Syne } from "next/font/google";
 import "./globals.css";
-import { PageTransition } from "@/components/layout/PageTransition";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { AuthProvider } from "@/components/providers/AuthProvider";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -69,7 +71,10 @@ export default function RootLayout({
         className={`${syne.variable} ${inter.variable} ${jetbrains.variable} font-sans antialiased bg-surface text-content-1`}
       >
         <ThemeProvider>
-          <PageTransition>{children}</PageTransition>
+          <AuthProvider>
+            <ScrollRestoration />
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

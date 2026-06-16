@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2 } from "lucide-react";
-import type { PortfolioGame } from "@/types";
+import type { CardStyle, PortfolioGame } from "@/types";
 import { GameCard } from "@/components/profile/GameCard";
 import { GameCardSkeleton } from "@/components/ui/Skeleton";
 
@@ -10,12 +10,14 @@ interface GameGridProps {
   games: PortfolioGame[];
   loading?: boolean;
   includeGroupGames: boolean;
+  cardStyle?: CardStyle;
 }
 
 export function GameGrid({
   games,
   loading,
   includeGroupGames,
+  cardStyle = "default",
 }: GameGridProps) {
   if (loading) {
     return (
@@ -49,7 +51,7 @@ export function GameGrid({
     <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <AnimatePresence mode="popLayout">
         {games.map((game) => (
-          <GameCard key={game.universeId} game={game} />
+          <GameCard key={game.universeId} game={game} cardStyle={cardStyle} />
         ))}
       </AnimatePresence>
     </motion.div>

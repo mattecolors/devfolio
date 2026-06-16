@@ -3,28 +3,22 @@
 import { Button } from "@/components/ui/Button";
 
 interface ShareButtonProps {
-  username: string;
-  displayName: string;
   onCopied?: () => void;
 }
 
-export function ShareButton({ username, onCopied }: ShareButtonProps) {
-  const url =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/${username}`
-      : `https://devfolio.gg/${username}`;
-
+export function ShareButton({ onCopied }: ShareButtonProps) {
   const handleShare = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(window.location.href);
       onCopied?.();
     } catch {
-      // clipboard failed
+      // clipboard unavailable
     }
   };
 
   return (
     <Button
+      type="button"
       variant="ghost"
       size="sm"
       onClick={handleShare}

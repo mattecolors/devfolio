@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/landing/Navbar";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { ExploreClient } from "@/components/explore/ExploreClient";
 
 export default function ExplorePage() {
   return (
@@ -11,22 +13,20 @@ export default function ExplorePage() {
         <h1 className="font-display font-bold text-section text-content-1">
           Explore
         </h1>
-        <p className="mt-2 text-content-2 text-[15px]">
-          Browse featured Roblox developer portfolios
+        <p className="mt-2 text-content-2 text-[15px] mb-8">
+          Browse public Roblox developer portfolios
         </p>
 
-        <div className="mt-12 surface-card rounded-xl p-12 text-center">
-          <p className="text-content-2 mb-2">Coming soon</p>
-          <p className="text-sm text-content-3 mb-6">
-            Featured profiles, search, and filters
-          </p>
-          <Link
-            href="/#get-started"
-            className="text-sm text-accent hover:opacity-80 transition-opacity"
-          >
-            Preview your portfolio instead →
+        <Suspense fallback={<p className="text-content-3">Loading...</p>}>
+          <ExploreClient />
+        </Suspense>
+
+        <p className="mt-12 text-center text-sm text-content-3">
+          Don&apos;t see yourself?{" "}
+          <Link href="/login" className="text-accent hover:underline">
+            Claim your DevFolio →
           </Link>
-        </div>
+        </p>
       </div>
 
       <MobileNav />

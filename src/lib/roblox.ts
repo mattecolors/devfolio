@@ -443,6 +443,13 @@ async function fetchFreshProfile(
   };
 }
 
+export async function fetchPortfolioGamesForUser(
+  userId: number
+): Promise<PortfolioGame[]> {
+  const sources = await getAllGameSources(userId);
+  return buildPortfolioGames(sources, userId);
+}
+
 export async function buildPortfolioProfile(
   username: string,
   theme?: Partial<ProfileTheme>

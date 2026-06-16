@@ -6,13 +6,18 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { Footer } from "@/components/landing/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { HomeScrollHandler } from "@/components/landing/HomeScrollHandler";
+import { getHeroGame } from "@/lib/hero-game";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const heroGame = await getHeroGame();
+
   return (
     <main className="min-h-screen pb-16 sm:pb-0">
       <HomeScrollHandler />
       <Navbar />
-      <HeroSection />
+      <HeroSection heroGame={heroGame} />
       <StatTicker />
       <FeaturedProfiles />
       <HowItWorks />

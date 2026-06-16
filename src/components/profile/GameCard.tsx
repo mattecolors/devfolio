@@ -4,14 +4,17 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Eye, Lock, Star, Users } from "lucide-react";
-import type { PortfolioGame } from "@/types";
+import type { CardStyle, PortfolioGame } from "@/types";
+import { cardStyleClass } from "@/lib/theme";
 import { formatGameYear, formatNumber, getLikeRatio } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 interface GameCardProps {
   game: PortfolioGame;
+  cardStyle?: CardStyle;
 }
 
-export function GameCard({ game }: GameCardProps) {
+export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const likeRatio = getLikeRatio(game.likes, game.dislikes);
@@ -27,7 +30,10 @@ export function GameCard({ game }: GameCardProps) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.25 }}
-      className="group surface-card surface-card-hover rounded-xl overflow-hidden"
+      className={cn(
+        "group rounded-xl overflow-hidden transition-shadow hover:shadow-lg",
+        cardStyleClass(cardStyle)
+      )}
     >
       <div className="relative aspect-video overflow-hidden bg-surface-subtle">
         {showThumbnail ? (

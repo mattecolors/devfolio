@@ -162,11 +162,7 @@ export function ProfileSidebar({ profile, onShare }: ProfileSidebarProps) {
       </p>
 
       <div className="mt-6 hidden lg:block">
-        <ShareButton
-          username={profile.robloxUsername}
-          displayName={profile.displayName}
-          onCopied={onShare}
-        />
+        <ShareButton onCopied={onShare} />
       </div>
     </aside>
   );

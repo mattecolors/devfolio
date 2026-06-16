@@ -1,0 +1,200 @@
+import { prisma } from "@/lib/prisma";
+import { DEFAULT_THEME, type PortfolioGame, type PortfolioProfile, type ProfileTheme } from "@/types";
+import { getMemberSinceYear, getAccountAge } from "@/lib/utils";
+import { getUserById } from "@/lib/roblox";
+
+function parseTheme(raw: unknown): ProfileTheme {
+  if (!raw || typeof raw !== "object") return DEFAULT_THEME;
+  return { ...DEFAULT_THEME, ...(raw as Partial<ProfileTheme>) };
+}
+
+function dbGameToPortfolio(game: {
+  universeId: string;
+  placeId: string;
+  title: string;
+  thumbnailUrl: string | null;
+  visits: bigint;
+  likes: number;
+  dislikes: number;
+  concurrent: number;
+  favorites: number;
+  genre: string | null;
+  verificationScore: number;
+  verificationStatus: string;
+  isGroupGame: boolean;
+  groupName: string | null;
+  isPrivate: boolean;
+  lastSynced: Date;
+  createdAt: Date;
+}): PortfolioGame {
+  const status =
+    game.verificationStatus === "verified" || game.verificationScore >= 70
+      ? "verified"
+      : "unverified";
+
+  return {
+    universeId: game.universeId,
+    placeId: game.placeId,
+    title: game.title,
+    thumbnailUrl: game.thumbnailUrl ?? "",
+    visits: Number(game.visits),
+    likes: game.likes,
+    dislikes: game.dislikes,
+    concurrent: game.concurrent,
+    favorites: game.favorites,
+    genre: game.genre,
+    verificationScore: game.verificationScore,
+    verificationStatus: status,
+    isGroupGame: game.isGroupGame,
+    groupName: game.groupName ?? undefined,
+    isPrivate: game.isPrivate,
+    isSolo: !game.isGroupGame,
+    createdAt: game.createdAt.toISOString(),
+    lastSynced: game.lastSynced.toISOString(),
+  };
+}
+
+function buildStats(games: PortfolioGame[]) {
+  const totalVisits = games.reduce((sum, g) => sum + g.visits, 0);
+  const livePlayers = games.reduce((sum, g) => sum + g.concurrent, 0);
+  const ratings = games
+    .map((g) => {
+      const total = g.likes + g.dislikes;
+      return total > 0 ? (g.likes / total) * 100 : 0;
+    })
+    .filter((r) => r > 0);
+  const avgRating =
+    ratings.length > 0
+      ? Math.round(ratings.reduce((a, b) => a + b, 0) / ratings.length)
+      : 0;
+
+  return {
+    totalVisits,
+    totalGames: games.length,
+    avgRating,
+    livePlayers,
+  };
+}
+
+export async function getUserBySlug(slug: string) {
+  return prisma.user.findFirst({
+    where: {
+      slug: { equals: slug, mode: "insensitive" },
+      isPublic: true,
+    },
+    include: {
+      games: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } },
+      customSections: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } },
+    },
+  });
+}
+
+export async function isUsernameClaimed(username: string): Promise<boolean> {
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { robloxUsername: { equals: username, mode: "insensitive" } },
+        { slug: { equals: username, mode: "insensitive" } },
+      ],
+    },
+    select: { id: true },
+  });
+  return !!user;
+}
+
+export async function buildProfileFromDb(
+  slug: string
+): Promise<PortfolioProfile | null> {
+  const user = await getUserBySlug(slug);
+  if (!user) return null;
+
+  const theme = parseTheme(user.theme);
+  const socialLinks =
+    (user.socialLinks as ProfileTheme["socialLinks"]) ?? theme.socialLinks;
+
+  let accountCreated = user.createdAt.toISOString();
+  let accountAge = "DevFolio member";
+
+  try {
+    const robloxUser = await getUserById(parseInt(user.robloxId, 10));
+    accountCreated = robloxUser.created;
+    accountAge = getAccountAge(robloxUser.created);
+  } catch {
+    // use fallback
+  }
+
+  const games = user.games.map(dbGameToPortfolio);
+
+  const mergedTheme: ProfileTheme = {
+    ...theme,
+    bio: user.bio ?? theme.bio,
+    tagline: user.tagline ?? theme.tagline,
+    socialLinks: { ...theme.socialLinks, ...socialLinks },
+    customSections: user.customSections.map((s) => {
+      const content = s.content as Record<string, unknown>;
+      return {
+        id: s.id,
+        type: s.type as ProfileTheme["customSections"][0]["type"],
+        title: (content.title as string) ?? undefined,
+        content: (content.text as string) ?? JSON.stringify(content),
+        visible: s.isVisible,
+      };
+    }),
+  };
+
+  const lastSynced = user.games.reduce(
+    (latest, g) => (g.lastSynced > latest ? g.lastSynced : latest),
+    user.updatedAt
+  );
+
+  return {
+    robloxId: user.robloxId,
+    robloxUsername: user.robloxUsername,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+    bio: mergedTheme.bio,
+    tagline: mergedTheme.tagline,
+    accountAge,
+    accountCreated,
+    memberSinceYear: getMemberSinceYear(accountCreated),
+    theme: mergedTheme,
+    games,
+    stats: buildStats(games),
+    lastUpdated: lastSynced.toISOString(),
+    cached: false,
+    slug: user.slug,
+    isClaimed: true,
+  };
+}
+
+export async function recordProfileView(
+  slug: string,
+  viewerUserId?: string
+): Promise<void> {
+  const user = await prisma.user.findFirst({
+    where: { slug: { equals: slug, mode: "insensitive" }, isPublic: true },
+    select: { id: true },
+  });
+  if (!user) return;
+  if (viewerUserId && viewerUserId === user.id) return;
+
+  await prisma.profileView.create({ data: { userId: user.id } });
+}
+
+export async function getProfileViewStats(userId: string) {
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const [week, month, all] = await Promise.all([
+    prisma.profileView.count({
+      where: { userId, viewedAt: { gte: weekAgo } },
+    }),
+    prisma.profileView.count({
+      where: { userId, viewedAt: { gte: monthAgo } },
+    }),
+    prisma.profileView.count({ where: { userId } }),
+  ]);
+
+  return { week, month, all };
+}

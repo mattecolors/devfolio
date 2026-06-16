@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  robloxId       String   @unique
+  robloxUsername String
+  displayName    String
+  avatarUrl      String
+  slug           String   @unique
+  bio            String?
+  tagline        String?
+  theme          Json
+  socialLinks    Json
+  isPublic       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  games          Game[]
+}
+
+model Game {
+  id                 String   @id @default(cuid())
+  universeId         String
+  placeId            String
+  title              String
+  thumbnailUrl       String
+  visits             BigInt
+  likes              Int
+  dislikes           Int
+  concurrent         Int
+  favorites          Int
+  genre              String
+  verificationScore  Int      @default(0)
+  verificationStatus String   @default("claimed")
+  isVisible          Boolean  @default(true)
+  sortOrder          Int
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastSynced         DateTime
+  createdAt          DateTime @default(now())
+
+  @@unique([userId, universeId])
+}

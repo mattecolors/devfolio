@@ -6,9 +6,8 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { GameGrid } from "@/components/profile/GameGrid";
 import { GameFilterBar } from "@/components/profile/GameFilterBar";
 import { MobileStatsStrip } from "@/components/profile/MobileStatsStrip";
-import { PreviewModePill } from "@/components/profile/PreviewModePill";
+import { PreviewHeaderBar } from "@/components/profile/PreviewHeaderBar";
 import { ClaimNudge } from "@/components/profile/ClaimNudge";
-import { ClaimBanner } from "@/components/profile/ClaimBanner";
 import { ProfileThemeWrapper } from "@/components/profile/ProfileThemeWrapper";
 import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 import { Watermark } from "@/components/profile/Watermark";
@@ -82,24 +81,18 @@ export function ProfileView({
     [profile.games, sort, filter, search, includeGroupGames]
   );
 
-  const previewHeaderOffset = isPreview
-    ? showClaimBanner
-      ? "pt-[7.5rem] sm:pt-28"
-      : "pt-20"
-    : "pt-16";
+  const previewHeaderOffset = isPreview ? "pt-14" : "pt-16";
 
   return (
     <ProfileThemeWrapper theme={profile.theme} className="noise-texture">
-      <ProfileBackButton hasPreviewHeader={isPreview} />
-
       {isPreview && (
-        <div className="fixed top-0 left-0 right-0 z-40">
-          {showClaimBanner && <ClaimBanner username={profile.robloxUsername} />}
-          <div className="flex justify-center py-2 px-4 bg-surface/90 backdrop-blur-sm border-b border-line/60">
-            <PreviewModePill username={profile.robloxUsername} inline />
-          </div>
-        </div>
+        <PreviewHeaderBar
+          username={profile.robloxUsername}
+          showClaimBanner={showClaimBanner}
+        />
       )}
+
+      <ProfileBackButton hasPreviewHeader={isPreview} />
 
       {isPreview && <ClaimNudge />}
 

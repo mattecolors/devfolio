@@ -1,4 +1,16 @@
-const PRIVILEGED_KEYWORDS = [
+const OWNER_FOUNDER_KEYWORDS = [
+  "owner",
+  "co-owner",
+  "coowner",
+  "co owner",
+  "founder",
+  "co-founder",
+  "cofounder",
+  "president",
+  "ceo",
+];
+
+const DEV_KEYWORDS = [
   "owner",
   "co-owner",
   "coowner",
@@ -30,10 +42,6 @@ const PRIVILEGED_KEYWORDS = [
   "head manager",
   "supervisor",
   "producer",
-];
-
-const DEV_KEYWORDS = [
-  ...PRIVILEGED_KEYWORDS,
   "studio head",
   "jr developer",
   "jr dev",
@@ -116,9 +124,14 @@ export interface RoleTrustAssessment {
   displayNote?: string;
 }
 
-export function matchesPrivilegedKeyword(roleName: string): boolean {
+export function matchesOwnerFounderKeyword(roleName: string): boolean {
   const lower = roleName.toLowerCase().trim();
-  return PRIVILEGED_KEYWORDS.some((keyword) => lower.includes(keyword));
+  return OWNER_FOUNDER_KEYWORDS.some((keyword) => lower.includes(keyword));
+}
+
+/** @deprecated use matchesOwnerFounderKeyword for owner checks */
+export function matchesPrivilegedKeyword(roleName: string): boolean {
+  return matchesOwnerFounderKeyword(roleName);
 }
 
 /** Rank 0–5 with a privileged-sounding name = joke-rename pattern. */
@@ -126,7 +139,7 @@ export function isSuspiciousRenamedRank(
   roleName: string,
   rank: number
 ): boolean {
-  return rank <= 5 && matchesPrivilegedKeyword(roleName);
+  return rank <= 5 && matchesOwnerFounderKeyword(roleName);
 }
 
 export function assessGroupRoleTrust(input: {
@@ -144,7 +157,7 @@ export function assessGroupRoleTrust(input: {
     };
   }
 
-  if (matchesPrivilegedKeyword(roleName) && userId !== groupOwnerId) {
+  if (matchesOwnerFounderKeyword(roleName) && userId !== groupOwnerId) {
     return {
       trustLevel: "role_name_mismatch",
       includeInVerification: false,

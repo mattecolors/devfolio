@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_THEME, type PortfolioGame, type PortfolioProfile, type ProfileTheme } from "@/types";
 import { getMemberSinceYear, getAccountAge } from "@/lib/utils";
 import { getUserById } from "@/lib/roblox";
+import { buildPortfolioStats } from "@/lib/visit-stats";
 
 function parseTheme(raw: unknown): ProfileTheme {
   if (!raw || typeof raw !== "object") return DEFAULT_THEME;
@@ -64,26 +65,8 @@ function dbGameToPortfolio(game: {
   };
 }
 
-function buildStats(games: PortfolioGame[]) {
-  const totalVisits = games.reduce((sum, g) => sum + g.visits, 0);
-  const livePlayers = games.reduce((sum, g) => sum + g.concurrent, 0);
-  const ratings = games
-    .map((g) => {
-      const total = g.likes + g.dislikes;
-      return total > 0 ? (g.likes / total) * 100 : 0;
-    })
-    .filter((r) => r > 0);
-  const avgRating =
-    ratings.length > 0
-      ? Math.round(ratings.reduce((a, b) => a + b, 0) / ratings.length)
-      : 0;
-
-  return {
-    totalVisits,
-    totalGames: games.length,
-    avgRating,
-    livePlayers,
-  };
+function buildStats(games: PortfolioGame[], label = "db-profile") {
+  return buildPortfolioStats(games, label);
 }
 
 export async function getUserBySlug(slug: string) {
@@ -169,7 +152,7 @@ export async function buildProfileFromDb(
     memberSinceYear: getMemberSinceYear(accountCreated),
     theme: mergedTheme,
     games,
-    stats: buildStats(games),
+    stats: buildStats(games, user.slug),
     lastUpdated: lastSynced.toISOString(),
     cached: false,
     slug: user.slug,

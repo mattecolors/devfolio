@@ -1,6 +1,19 @@
+import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { SettingsEditor } from "@/components/dashboard/SettingsEditor";
+import { SocialConnectionsEditor } from "@/components/dashboard/SocialConnectionsEditor";
+import {
+  isOAuthConfigured,
+  normalizeSocialLinks,
+  SOCIAL_PLATFORMS,
+} from "@/lib/social-links";
+
+function SocialSectionFallback() {
+  return (
+    <div className="surface-card rounded-xl p-5 h-32 animate-pulse bg-surface-subtle" />
+  );
+}
 
 export default async function DashboardSettingsPage() {
   const session = await auth();
@@ -12,11 +25,25 @@ export default async function DashboardSettingsPage() {
     return <p className="text-content-2">User not found.</p>;
   }
 
+  const oauthAvailable = Object.fromEntries(
+    SOCIAL_PLATFORMS.map((p) => [p.id, isOAuthConfigured(p)])
+  );
+
   return (
     <div className="space-y-6">
       <h1 className="font-display font-bold text-2xl text-content-1">
         Settings
       </h1>
+
+      <Suspense fallback={<SocialSectionFallback />}>
+        <SocialConnectionsEditor
+          initialLinks={normalizeSocialLinks(
+            user.socialLinks as Record<string, unknown>
+          )}
+          oauthAvailable={oauthAvailable}
+        />
+      </Suspense>
+
       <SettingsEditor
         initialSlug={user.slug}
         initialIsPublic={user.isPublic}

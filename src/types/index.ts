@@ -12,12 +12,26 @@ export interface CustomSection {
   visible: boolean;
 }
 
+export type SocialPlatformId =
+  | "twitter"
+  | "discord"
+  | "youtube"
+  | "github"
+  | "website";
+
+export interface SocialConnection {
+  url: string;
+  username?: string;
+  verified?: boolean;
+}
+
+/** @deprecated Use SocialConnection objects; strings supported for legacy data */
 export interface SocialLinks {
-  twitter?: string;
-  discord?: string;
-  youtube?: string;
-  github?: string;
-  website?: string;
+  twitter?: string | SocialConnection;
+  discord?: string | SocialConnection;
+  youtube?: string | SocialConnection;
+  github?: string | SocialConnection;
+  website?: string | SocialConnection;
 }
 
 export interface ProfileTheme {

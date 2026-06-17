@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Gamepad2, Star, Users, RefreshCw } from "lucide-react";
+import { Eye, Gamepad2, Star, Users, RefreshCw, CheckCircle2 } from "lucide-react";
 import {
   Twitter,
   Youtube,
@@ -8,12 +8,17 @@ import {
   Globe,
   MessageCircle,
 } from "lucide-react";
-import type { PortfolioProfile, SocialLinks } from "@/types";
+import type { PortfolioProfile, SocialLinks, SocialPlatformId } from "@/types";
+import {
+  normalizeSocialConnection,
+  socialDisplayLabel,
+  socialHref,
+} from "@/lib/social-links";
 import { AvatarRing } from "@/components/profile/AvatarRing";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { ShareButton } from "@/components/profile/ShareButton";
 import { Button } from "@/components/ui/Button";
-import { formatNumber, formatRelativeTime } from "@/lib/utils";
+import { formatNumber, formatRelativeTime, cn } from "@/lib/utils";
 
 interface ProfileSidebarProps {
   profile: PortfolioProfile;
@@ -27,11 +32,11 @@ interface ProfileSidebarProps {
 }
 
 const SOCIAL_CONFIG: {
-  key: keyof SocialLinks;
+  key: SocialPlatformId;
   label: string;
   icon: typeof Twitter;
 }[] = [
-  { key: "twitter", label: "Twitter", icon: Twitter },
+  { key: "twitter", label: "X", icon: Twitter },
   { key: "discord", label: "Discord", icon: MessageCircle },
   { key: "youtube", label: "YouTube", icon: Youtube },
   { key: "github", label: "GitHub", icon: Github },
@@ -80,6 +85,8 @@ export function ProfileSidebar({
       format: formatNumber,
     },
   ];
+
+  const socialLinks = profile.theme.socialLinks as SocialLinks;
 
   return (
     <aside className="lg:sticky lg:top-20 lg:self-start">
@@ -162,22 +169,46 @@ export function ProfileSidebar({
         </p>
         <div className="flex flex-wrap gap-2">
           {SOCIAL_CONFIG.map(({ key, label, icon: Icon }) => {
-            const url = profile.theme.socialLinks[key];
+            const conn = normalizeSocialConnection(socialLinks[key]);
+            const href = conn ? socialHref(conn, key) : null;
+            const displayLabel = conn
+              ? socialDisplayLabel(conn, key)
+              : null;
+
             return (
               <div
                 key={key}
-                className="w-9 h-9 rounded-lg border border-line bg-surface-subtle flex items-center justify-center"
-                title={url ? label : `${label} (not set)`}
+                className={cn(
+                  "w-9 h-9 rounded-lg border flex items-center justify-center relative",
+                  conn
+                    ? conn.verified
+                      ? "border-accent/40 bg-accent/10"
+                      : "border-line bg-surface-subtle"
+                    : "border-line bg-surface-subtle opacity-50"
+                )}
+                title={
+                  conn
+                    ? `${label}: ${displayLabel}${conn.verified ? " (verified)" : ""}`
+                    : `${label} (not connected)`
+                }
               >
-                {url ? (
+                {conn?.verified && (
+                  <CheckCircle2
+                    size={10}
+                    className="absolute -top-1 -right-1 text-accent bg-surface-raised rounded-full"
+                  />
+                )}
+                {href ? (
                   <a
-                    href={url}
+                    href={href}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-content-2 hover:text-content-1 transition-colors"
                   >
                     <Icon size={16} strokeWidth={1.75} />
                   </a>
+                ) : conn ? (
+                  <Icon size={16} className="text-content-2" strokeWidth={1.75} />
                 ) : (
                   <Icon size={16} className="text-content-3/40" strokeWidth={1.75} />
                 )}
@@ -199,22 +230,19 @@ export function ProfileSidebar({
         {onRefresh && (
           <Button
             type="button"
-            size="sm"
             variant="ghost"
-            className="border border-line h-7 text-xs"
+            size="sm"
             onClick={onRefresh}
             disabled={refreshing}
+            className="gap-1.5 border border-line text-xs h-8"
           >
             <RefreshCw
               size={12}
-              className={refreshing ? "animate-spin mr-1" : "mr-1"}
+              className={refreshing ? "animate-spin" : ""}
             />
-            {refreshing ? "Refreshing..." : "Refresh stats"}
+            {refreshing ? "Refreshing..." : "Refresh"}
           </Button>
         )}
-      </div>
-
-      <div className="mt-4 hidden lg:block">
         <ShareButton onCopied={onShare} onError={onShareError} />
       </div>
     </aside>

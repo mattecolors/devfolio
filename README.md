@@ -68,7 +68,7 @@ After onboarding, the dashboard manages the full portfolio lifecycle.
 | **Settings** | Custom slug, social connections, profile visibility |
 | **Overview** | Total visits, game count, 7-day / 30-day / all-time profile views |
 
-Games are never deleted from the database — hiding sets `isVisible: false`. Re-sync upserts stats and preserves visibility. Sync is rate-limited to once per 10 minutes per user.
+Games are never deleted from the database, hiding sets `isVisible: false`. Re-sync upserts stats and preserves visibility. Sync is rate-limited to once per 10 minutes per user.
 
 ---
 
@@ -128,7 +128,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `NEXT_PUBLIC_APP_URL` | Yes | Public app URL (`https://devfolio.lol` in production) |
 | `AUTH_URL` | Yes | Auth.js canonical URL (same as app URL, no trailing slash) |
 | `AUTH_SECRET` | Yes | `openssl rand -base64 32` |
-| `DATABASE_URL` | Yes | PostgreSQL — use Supabase pooler (`:6543`) on serverless |
+| `DATABASE_URL` | Yes | PostgreSQL, use Supabase pooler (`:6543`) on serverless |
 | `ROBLOX_CLIENT_ID` | Yes | Roblox OAuth app ID |
 | `ROBLOX_CLIENT_SECRET` | Yes | Roblox OAuth secret |
 | `UPSTASH_REDIS_REST_URL` | No | API response caching |
@@ -222,4 +222,4 @@ Production checklist:
 
 ## License
 
-Private — all rights reserved.
+Private. All rights reserved.

@@ -1,6 +1,6 @@
 # DevFolio
 
-Portfolio platform for Roblox developers. Showcase your games with live stats at `devfolio.gg/username`.
+Portfolio platform for Roblox developers. Showcase your games with live stats at `devfolio.lol/username`.
 
 ## Tech Stack
 

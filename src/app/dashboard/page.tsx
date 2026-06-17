@@ -5,6 +5,7 @@ import { formatNumber, formatRelativeTime } from "@/lib/utils";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { getAppUrl } from "@/lib/app-url";
 
 export default async function DashboardOverviewPage() {
   const session = await auth();
@@ -32,7 +33,7 @@ export default async function DashboardOverviewPage() {
     (latest, g) => (g.lastSynced > latest ? g.lastSynced : latest),
     user.createdAt
   );
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://devfolio.gg";
+  const appUrl = getAppUrl();
   const profileUrl = `${appUrl}/${user.slug}`;
 
   return (

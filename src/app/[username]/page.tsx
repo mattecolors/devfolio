@@ -5,6 +5,7 @@ import { buildProfileFromDb } from "@/lib/profile-db";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker";
 import { formatNumber } from "@/lib/utils";
+import { getAppUrl } from "@/lib/app-url";
 
 interface PageProps {
   params: Promise<{ username: string }>;
@@ -26,7 +27,7 @@ export async function generateMetadata({
     return { title: "Profile Not Found" };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://devfolio.gg";
+  const appUrl = getAppUrl();
   const slug = profile.slug ?? username;
   const title = `${profile.displayName}'s DevFolio — ${profile.stats.totalGames} games, ${formatNumber(profile.stats.totalVisits)} visits`;
   const description =

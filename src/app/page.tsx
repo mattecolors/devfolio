@@ -3,6 +3,7 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { StatTicker } from "@/components/landing/StatTicker";
 import { FeaturedProfiles } from "@/components/landing/FeaturedProfiles";
 import { HowItWorks } from "@/components/landing/HowItWorks";
+import { AboutSection } from "@/components/landing/AboutSection";
 import { Footer } from "@/components/landing/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { HomeScrollHandler } from "@/components/landing/HomeScrollHandler";
@@ -21,6 +22,7 @@ export default async function HomePage() {
       <StatTicker />
       <FeaturedProfiles />
       <HowItWorks />
+      <AboutSection />
       <Footer />
       <MobileNav />
     </main>

@@ -5,10 +5,10 @@ export function Footer() {
 
   return (
     <footer className="border-t border-line bg-surface-raised">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-sm text-content-3">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-content-3">
         <span className="font-display font-bold text-content-2">DevFolio</span>
 
-        <div className="hidden sm:flex items-center gap-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Link href="/explore" className="hover:text-content-2 transition-colors">
             Explore
           </Link>
@@ -18,9 +18,18 @@ export function Footer() {
           <Link href="#how-it-works" className="hover:text-content-2 transition-colors">
             How it works
           </Link>
+          <Link href="/#about" className="hover:text-content-2 transition-colors">
+            About
+          </Link>
+          <Link href="/privacy" className="hover:text-content-2 transition-colors">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-content-2 transition-colors">
+            Terms
+          </Link>
         </div>
 
-        <span>© {year} DevFolio</span>
+        <span className="shrink-0">© {year} DevFolio</span>
       </div>
     </footer>
   );

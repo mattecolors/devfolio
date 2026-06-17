@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
+import { Footer } from "@/components/landing/Footer";
 import { signOut } from "@/auth";
 import Link from "next/link";
 
@@ -60,6 +61,7 @@ export default async function DashboardLayout({
           <main className="flex-1 min-w-0">{children}</main>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

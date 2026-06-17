@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/landing/Navbar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { ExploreClient } from "@/components/explore/ExploreClient";
+import { Footer } from "@/components/landing/Footer";
 import { getFeaturedDevelopers } from "@/lib/featured-developers";
 
 export default async function ExplorePage() {
@@ -32,6 +33,7 @@ export default async function ExplorePage() {
         </p>
       </div>
 
+      <Footer />
       <MobileNav />
     </main>
   );

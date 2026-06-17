@@ -273,7 +273,7 @@ export function CustomizeEditor({
                 <p className="font-display font-bold text-lg" style={{ color: bgColor === "#f8f8fc" ? "#09090b" : "#fafafa" }}>
                   {displayName}
                 </p>
-                <p className="text-xs opacity-70">devfolio.gg/{slug}</p>
+                <p className="text-xs opacity-70">devfolio.lol/{slug}</p>
               </div>
             </div>
             {tagline && (

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { Footer } from "@/components/landing/Footer";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"oauth" | "bio">("oauth");
@@ -63,7 +64,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center px-4">
+    <div className="min-h-screen bg-surface flex flex-col">
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         <Link
           href="/"
@@ -192,6 +194,8 @@ export default function LoginPage() {
           <p className="mt-4 text-sm text-red-500 text-center">{error}</p>
         )}
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }

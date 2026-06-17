@@ -255,7 +255,7 @@ export function OnboardingWizard({
               </h1>
               <p className="text-content-2 text-sm">
                 Your portfolio is ready at{" "}
-                <span className="font-mono text-accent">devfolio.gg/{slug}</span>
+                <span className="font-mono text-accent">devfolio.lol/{slug}</span>
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Link href={`/${slug}`}>

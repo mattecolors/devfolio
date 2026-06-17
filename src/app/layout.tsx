@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
+import { getAppUrl } from "@/lib/app-url";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -32,9 +33,7 @@ export const metadata: Metadata = {
   },
   description:
     "Showcase your Roblox games with live stats. The web-native developer hub for Roblox creators.",
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://devfolio.gg"
-  ),
+  metadataBase: new URL(getAppUrl()),
   icons: {
     icon: "/favicon.svg",
   },

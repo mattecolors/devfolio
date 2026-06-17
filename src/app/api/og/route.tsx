@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 
 export const runtime = "edge";
 
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
     return new Response("Missing username", { status: 400 });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
+  const appUrl = getAppUrl();
   return NextResponse.redirect(
     new URL(`/api/og/${encodeURIComponent(username)}`, appUrl),
     307

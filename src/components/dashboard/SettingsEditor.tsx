@@ -92,7 +92,7 @@ export function SettingsEditor({
         <div>
           <label className="text-xs text-content-3">Profile slug</label>
           <div className="flex gap-2 mt-2">
-            <span className="text-sm text-content-3 self-center">devfolio.gg/</span>
+            <span className="text-sm text-content-3 self-center">devfolio.lol/</span>
             <input
               value={slug}
               onChange={(e) =>

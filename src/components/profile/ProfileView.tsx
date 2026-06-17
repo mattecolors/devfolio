@@ -15,6 +15,7 @@ import { ShareButton } from "@/components/profile/ShareButton";
 import { SyncProgressBar } from "@/components/profile/SyncProgressBar";
 import { Toast } from "@/components/ui/Toast";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
+import Link from "next/link";
 import {
   filterAndSortGames,
   type FilterOption,
@@ -227,6 +228,15 @@ export function ProfileView({
       </div>
 
       <Watermark />
+      <footer className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-8 text-center text-xs text-content-3">
+        <Link href="/privacy" className="hover:text-content-2 transition-colors">
+          Privacy
+        </Link>
+        <span className="mx-2">·</span>
+        <Link href="/terms" className="hover:text-content-2 transition-colors">
+          Terms
+        </Link>
+      </footer>
       <ScrollToTop />
       <Toast
         message={toastMessage}

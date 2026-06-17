@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import type { NextAuthConfig } from "next-auth";
+import type { OIDCConfig } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import { getUserByUsername } from "@/lib/roblox";
@@ -67,18 +68,17 @@ export async function upsertRobloxUser(input: {
   });
 }
 
-const robloxProvider = {
+const robloxProvider: OIDCConfig<RobloxProfile> = {
   id: "roblox",
   name: "Roblox",
-  type: "oauth" as const,
+  type: "oidc" as const,
+  issuer: "https://apis.roblox.com/oauth/",
   clientId: process.env.ROBLOX_CLIENT_ID,
   clientSecret: process.env.ROBLOX_CLIENT_SECRET,
+  checks: ["pkce", "state"],
   authorization: {
-    url: "https://apis.roblox.com/oauth/v1/authorize",
     params: { scope: "openid profile" },
   },
-  token: "https://apis.roblox.com/oauth/v1/token",
-  userinfo: "https://apis.roblox.com/oauth/v1/userinfo",
   profile(profile: RobloxProfile) {
     const username =
       profile.preferred_username ?? profile.nickname ?? profile.name ?? "user";
@@ -92,6 +92,7 @@ const robloxProvider = {
 };
 
 export const authConfig: NextAuthConfig = {
+  secret: process.env.AUTH_SECRET,
   providers: [
     robloxProvider,
     Credentials({

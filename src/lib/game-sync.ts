@@ -76,6 +76,12 @@ export async function syncGamesFromRoblox(
 
   const fetchedIds = new Set(portfolioGames.map((g) => g.universeId));
 
+  console.log(
+    "About to write to DB:",
+    portfolioGames.length,
+    portfolioGames.reduce((sum, g) => sum + g.visits, 0)
+  );
+
   await prisma.$transaction(async (tx) => {
     await tx.game.deleteMany({ where: { userId } });
 

@@ -2,19 +2,47 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import type { PortfolioProfile } from "@/types";
+import type { PortfolioGame, PortfolioProfile } from "@/types";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { ProfileNotFound } from "@/components/profile/ProfileNotFound";
 import { ProfileSkeletonLayout } from "@/components/profile/ProfileSkeletonLayout";
 import { isFeaturedExample } from "@/lib/featured-examples";
+import { buildPortfolioStats } from "@/lib/visit-stats";
 
 type ErrorVariant = "not_found" | "error";
 
-async function fetchProfileApi(username: string, opts?: { quick?: boolean; nocache?: boolean }) {
+function mergePortfolioGames(
+  base: PortfolioGame[],
+  additions: PortfolioGame[]
+): PortfolioGame[] {
+  const map = new Map(base.map((g) => [g.universeId, g]));
+  for (const game of additions) {
+    map.set(game.universeId, game);
+  }
+  return [...map.values()].sort((a, b) => b.visits - a.visits);
+}
+
+function withMergedGames(
+  data: PortfolioProfile,
+  mergedGames: PortfolioGame[]
+): PortfolioProfile {
+  return {
+    ...data,
+    games: mergedGames,
+    stats: buildPortfolioStats(mergedGames, data.robloxUsername),
+  };
+}
+
+async function fetchProfileApi(
+  username: string,
+  opts?: { quick?: boolean; groupChunk?: number; nocache?: boolean }
+) {
   const params = new URLSearchParams();
   if (opts?.quick) params.set("quick", "true");
+  if (opts?.groupChunk !== undefined) {
+    params.set("groupChunk", String(opts.groupChunk));
+  }
   if (opts?.nocache) {
-    params.set("refresh", "true");
     params.set("nocache", "true");
     params.set("_t", String(Date.now()));
   }
@@ -45,24 +73,65 @@ export default function PreviewProfilePage() {
     }
   }, [username]);
 
-  const loadFullProfile = useCallback(
-    async (nocache = false) => {
-      const { res, data } = await fetchProfileApi(username, { nocache });
+  const syncGroupChunks = useCallback(
+    async (baselineGames: PortfolioGame[], nocache = false) => {
+      let chunk = 0;
+      let guard = 0;
+      const maxChunks = 30;
+      let mergedGames = baselineGames;
 
-      if (res.status === 404 && data.code === "USER_NOT_FOUND") {
-        setProfile(null);
-        setErrorVariant("not_found");
-        setError(data.error ?? "Roblox user not found");
-        return false;
+      while (guard < maxChunks) {
+        guard++;
+        const { res, data } = await fetchProfileApi(username, {
+          groupChunk: chunk,
+          nocache: nocache || chunk === 0,
+        });
+
+        if (res.status === 404 && data.code === "USER_NOT_FOUND") {
+          setProfile(null);
+          setErrorVariant("not_found");
+          setError(data.error ?? "Roblox user not found");
+          return false;
+        }
+
+        if (!res.ok) {
+          if (chunk > 0) {
+            await new Promise((r) => setTimeout(r, 2000));
+            continue;
+          }
+          return false;
+        }
+
+        const chunkData = data as PortfolioProfile;
+
+        if (chunkData.chunkGames?.length) {
+          mergedGames = mergePortfolioGames(mergedGames, chunkData.chunkGames);
+        }
+
+        if (
+          chunkData.groupSyncStatus === "complete" &&
+          chunkData.games.length > 0
+        ) {
+          mergedGames = chunkData.games;
+        }
+
+        setProfile(withMergedGames(chunkData, mergedGames));
+
+        if (
+          chunkData.groupSyncStatus === "complete" ||
+          chunkData.groupChunkNext === null ||
+          chunkData.groupChunkNext === undefined
+        ) {
+          return true;
+        }
+
+        chunk =
+          typeof chunkData.groupChunkNext === "number"
+            ? chunkData.groupChunkNext
+            : chunk + 1;
       }
 
-      if (!res.ok) {
-        return false;
-      }
-
-      setProfile(data as PortfolioProfile);
-      setSyncingGroups(false);
-      return true;
+      return false;
     },
     [username]
   );
@@ -100,7 +169,8 @@ export default function PreviewProfilePage() {
         setSyncingGroups(true);
         void loadClaimed();
 
-        const fullOk = await loadFullProfile(false);
+        const soloGames = (data as PortfolioProfile).games;
+        const fullOk = await syncGroupChunks(soloGames, false);
         if (!cancelled && !fullOk) {
           setProfile((prev) =>
             prev
@@ -127,18 +197,23 @@ export default function PreviewProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [username, loadFullProfile, loadClaimed]);
+  }, [username, syncGroupChunks, loadClaimed]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
     setSyncingGroups(true);
     setError("");
     try {
-      const quick = await fetchProfileApi(username, { quick: true, nocache: true });
+      const quick = await fetchProfileApi(username, {
+        quick: true,
+        nocache: true,
+      });
+      let soloGames: PortfolioGame[] = [];
       if (quick.res.ok) {
+        soloGames = (quick.data as PortfolioProfile).games;
         setProfile(quick.data as PortfolioProfile);
       }
-      const fullOk = await loadFullProfile(true);
+      const fullOk = await syncGroupChunks(soloGames, true);
       if (!fullOk && quick.res.ok) {
         setProfile((prev) =>
           prev
@@ -191,7 +266,7 @@ export default function PreviewProfilePage() {
 
   return (
     <ProfileView
-      key={`${username}-${profile.lastUpdated}-${profile.games.length}`}
+      key={`${username}-${profile.lastUpdated}-${profile.games.length}-${profile.groupSyncStatus}`}
       profile={profile}
       isPreview
       showClaimBanner={showClaimBanner}

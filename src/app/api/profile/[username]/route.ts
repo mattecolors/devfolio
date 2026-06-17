@@ -16,10 +16,16 @@ export async function GET(
   const url = new URL(request.url);
   const refresh = url.searchParams.get("refresh") === "true";
   const quick = url.searchParams.get("quick") === "true";
+  const groupChunkParam = url.searchParams.get("groupChunk");
+  const groupChunkIndex =
+    groupChunkParam !== null && groupChunkParam !== ""
+      ? parseInt(groupChunkParam, 10)
+      : undefined;
   const nocache =
     refresh ||
     url.searchParams.get("nocache") === "true" ||
-    url.searchParams.has("_t");
+    url.searchParams.has("_t") ||
+    groupChunkIndex !== undefined;
 
   if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return NextResponse.json(
@@ -54,13 +60,19 @@ export async function GET(
       );
     }
 
-    if (nocache && !quick) {
+    if (nocache && groupChunkIndex === 0) {
+      await invalidateUserGameCache(lookup.user.id, username);
+    } else if (nocache && !quick && groupChunkIndex === undefined) {
       await invalidateUserGameCache(lookup.user.id, username);
     }
 
     const profile = await buildPortfolioProfile(username, undefined, {
       skipCache: nocache && !quick,
       quick,
+      groupChunkIndex:
+        groupChunkIndex !== undefined && !Number.isNaN(groupChunkIndex)
+          ? groupChunkIndex
+          : undefined,
     });
 
     if (!profile) {
@@ -76,7 +88,8 @@ export async function GET(
 
     console.log(
       `[api/profile] ${username}: ${profile.games.length} games, ` +
-        `cached=${profile.cached}, quick=${quick}, groupSync=${profile.groupSyncStatus}`
+        `cached=${profile.cached}, quick=${quick}, ` +
+        `chunk=${groupChunkIndex ?? "none"}, groupSync=${profile.groupSyncStatus}`
     );
 
     return NextResponse.json(profile, {

@@ -105,7 +105,7 @@ export async function GET(req: Request) {
     username,
     userId,
     roleVerificationEnabledInCodebase: ROLE_VERIFICATION_ENABLED,
-    throttling: { batchSize: 5, delayMs: 400, retries: "exponential up to 3" },
+    throttling: { batchSize: 3, delayMs: 600, retries: "exponential up to 3" },
     note: "Group fetch uses throttled batches + per-request 429 retry",
 
     userSoloGames: {

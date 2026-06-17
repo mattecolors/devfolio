@@ -71,5 +71,5 @@ export async function runThrottledBatches<T, R>(
 }
 
 /** Default throttling for Roblox group games endpoints. */
-export const GROUP_BATCH_SIZE = 5;
-export const GROUP_BATCH_DELAY_MS = 400;
+export const GROUP_BATCH_SIZE = 3;
+export const GROUP_BATCH_DELAY_MS = 600;

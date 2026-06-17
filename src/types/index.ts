@@ -121,6 +121,10 @@ export interface PortfolioProfile {
   apiError?: boolean;
   groupSyncStatus?: "complete" | "syncing" | "partial";
   groupSyncNote?: string;
+  groupChunkNext?: number | null;
+  groupChunksTotal?: number;
+  /** New group games from the current chunk only — client merges across chunks. */
+  chunkGames?: PortfolioGame[];
   slug?: string;
   isClaimed?: boolean;
 }

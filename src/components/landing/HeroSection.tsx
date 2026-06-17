@@ -84,7 +84,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
               </form>
 
               <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-                <Link href="/login">
+                <Link href="/claim">
                   <Button type="button" size="lg">
                     Claim your page
                   </Button>

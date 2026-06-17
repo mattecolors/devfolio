@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { ShareButton } from "@/components/profile/ShareButton";
 
 interface PreviewHeaderBarProps {
@@ -39,7 +40,7 @@ export function PreviewHeaderBar({
               <strong className="text-content-1">@{username}</strong> hasn&apos;t
               been claimed yet.{" "}
               <Link
-                href="/login"
+                href="/claim"
                 className="text-accent font-medium hover:underline whitespace-nowrap"
               >
                 Claim this profile →
@@ -53,6 +54,7 @@ export function PreviewHeaderBar({
         </div>
 
         <div className="ml-auto shrink-0 flex items-center gap-2 h-9">
+          <UserMenu compact />
           <div className="flex items-center gap-1.5 px-2.5 h-9 rounded-full bg-surface border border-line text-[11px] sm:text-xs text-content-3">
             <Eye size={13} strokeWidth={1.75} className="shrink-0 text-info" />
             <span className="whitespace-nowrap leading-none">Preview</span>

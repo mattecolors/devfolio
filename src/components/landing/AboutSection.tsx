@@ -36,7 +36,7 @@ export function AboutSection() {
             Explore portfolios →
           </Link>
           <Link
-            href="/login"
+            href="/claim"
             className="text-content-2 hover:text-content-1 transition-colors"
           >
             Claim your page →

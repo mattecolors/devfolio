@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Footer } from "@/components/landing/Footer";
@@ -27,13 +27,21 @@ function LoginPageFallback() {
 }
 
 function LoginPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { status } = useSession();
   const [mode, setMode] = useState<"oauth" | "bio">("oauth");
   const [username, setUsername] = useState("");
   const [code, setCode] = useState("");
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+    router.replace(callbackUrl.startsWith("/") ? callbackUrl : "/dashboard");
+  }, [status, searchParams, router]);
 
   useEffect(() => {
     const authError = searchParams.get("error");
@@ -45,6 +53,19 @@ function LoginPageContent() {
       setError(`Sign-in failed (${authError}). Please try again.`);
     }
   }, [searchParams]);
+
+  if (status === "loading" || status === "authenticated") {
+    return (
+      <div className="min-h-screen bg-surface flex flex-col">
+        <div className="flex-1 flex items-center justify-center px-4 py-12">
+          <p className="text-sm text-content-3">
+            {status === "authenticated" ? "Taking you to your dashboard..." : "Loading..."}
+          </p>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   const handleRobloxSignIn = () => {
     signIn("roblox", { callbackUrl: "/dashboard" });

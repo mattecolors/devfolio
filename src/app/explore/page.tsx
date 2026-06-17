@@ -27,7 +27,7 @@ export default async function ExplorePage() {
 
         <p className="mt-12 text-center text-sm text-content-3">
           Don&apos;t see yourself?{" "}
-          <Link href="/login" className="text-accent hover:underline">
+          <Link href="/claim" className="text-accent hover:underline">
             Claim your DevFolio →
           </Link>
         </p>

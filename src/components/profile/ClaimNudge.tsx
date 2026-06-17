@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { X } from "lucide-react";
 
 const DISMISS_KEY = "devfolio-claim-nudge-dismissed";
@@ -12,14 +13,15 @@ function isDismissed(): boolean {
 }
 
 export function ClaimNudge() {
+  const { status } = useSession();
   const [dismissed, setDismissed] = useState(isDismissed);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (dismissed) return;
+    if (dismissed || status === "authenticated") return;
     const timer = setTimeout(() => setVisible(true), 5000);
     return () => clearTimeout(timer);
-  }, [dismissed]);
+  }, [dismissed, status]);
 
   const handleDismiss = () => {
     sessionStorage.setItem(DISMISS_KEY, "1");
@@ -27,13 +29,13 @@ export function ClaimNudge() {
     setVisible(false);
   };
 
-  if (dismissed || !visible) return null;
+  if (dismissed || !visible || status === "authenticated") return null;
 
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 w-full max-w-md">
       <div className="pointer-events-auto flex items-center gap-2 pl-4 pr-2 py-2.5 rounded-full bg-surface-raised border border-line shadow-card text-[13px] text-content-2 opacity-0 animate-[fadeIn_0.3s_ease_forwards]">
         <Link
-          href="/login"
+          href="/claim"
           className="flex-1 hover:text-content-1 transition-colors"
         >
           ✨ Like what you see? Claim your free DevFolio →

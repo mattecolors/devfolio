@@ -14,7 +14,7 @@ export function ClaimBanner({ username }: ClaimBannerProps) {
         been claimed yet.
       </span>
       <Link
-        href="/login"
+        href="/claim"
         className="text-accent font-medium hover:underline whitespace-nowrap"
       >
         Claim this profile →

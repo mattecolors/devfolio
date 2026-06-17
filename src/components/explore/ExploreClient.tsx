@@ -170,7 +170,7 @@ export function ExploreClient({ featured }: ExploreClientProps) {
           <p className="text-content-1 font-medium">Nothing here yet</p>
           <p className="text-sm text-content-2 mt-2">
             Try a different search or{" "}
-            <Link href="/login" className="text-accent hover:underline">
+            <Link href="/claim" className="text-accent hover:underline">
               claim your profile
             </Link>
           </p>

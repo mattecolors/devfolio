@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/Button";
+import { AuthNavActions } from "@/components/auth/AuthNavActions";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { NavHowItWorks } from "@/components/landing/NavLinks";
 
@@ -46,9 +46,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Link href="/login">
-            <Button size="sm">Get started</Button>
-          </Link>
+          <AuthNavActions />
         </div>
       </div>
     </nav>

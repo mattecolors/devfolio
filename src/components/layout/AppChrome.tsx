@@ -11,7 +11,9 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     <>
       <Navbar />
       <div className="min-h-screen pt-14">
-        <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
+        <ErrorBoundary key={pathname} resetKey={pathname}>
+          {children}
+        </ErrorBoundary>
       </div>
     </>
   );

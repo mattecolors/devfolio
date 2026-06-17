@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getProfileViewStats } from "@/lib/profile-db";
 import { formatNumber, formatRelativeTime } from "@/lib/utils";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { ClientRedirect } from "@/components/navigation/ClientRedirect";
 import { Button } from "@/components/ui/Button";
 import { getAppUrl } from "@/lib/app-url";
 import { profilePath, profilePublicUrl } from "@/lib/profile-path";
@@ -22,7 +22,7 @@ export default async function DashboardOverviewPage() {
   }
 
   if (user.games.length === 0) {
-    redirect("/onboard");
+    return <ClientRedirect href="/onboard" message="Setting up your portfolio..." />;
   }
 
   const viewStats = await getProfileViewStats(user.id);

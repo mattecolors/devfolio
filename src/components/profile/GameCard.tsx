@@ -38,16 +38,21 @@ function GameThumbnail({
   className,
   sizes,
   letterClassName,
+  playUrl,
+  linkOnDesktop = false,
 }: {
   game: PortfolioGame;
   className?: string;
   sizes: string;
   letterClassName?: string;
+  playUrl?: string;
+  linkOnDesktop?: boolean;
 }) {
   const showThumbnail = game.thumbnailUrl && !game.isPrivate;
+  const canLink = linkOnDesktop && playUrl && !game.isPrivate;
 
-  return (
-    <div className={cn("relative overflow-hidden bg-surface-subtle", className)}>
+  const inner = (
+    <>
       {showThumbnail ? (
         <RobloxImage
           src={game.thumbnailUrl}
@@ -79,8 +84,31 @@ function GameThumbnail({
           Private
         </span>
       )}
-    </div>
+    </>
   );
+
+  const shellClass = cn(
+    "relative overflow-hidden bg-surface-subtle",
+    canLink &&
+      "pointer-events-none lg:pointer-events-auto lg:cursor-pointer lg:transition-opacity lg:hover:opacity-90",
+    className
+  );
+
+  if (canLink) {
+    return (
+      <a
+        href={playUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={shellClass}
+        aria-label={`Play ${game.title}`}
+      >
+        {inner}
+      </a>
+    );
+  }
+
+  return <div className={shellClass}>{inner}</div>;
 }
 
 export function GameCard({
@@ -105,6 +133,8 @@ export function GameCard({
           className="w-14 h-14 shrink-0 rounded-md"
           sizes="56px"
           letterClassName="text-lg"
+          playUrl={playUrl}
+          linkOnDesktop
         />
         <div className="min-w-0 flex-1">
           <h3 className="font-display font-semibold text-sm text-content-1 truncate">
@@ -143,6 +173,8 @@ export function GameCard({
           game={game}
           className="aspect-video sm:aspect-auto sm:w-44 md:w-52 shrink-0"
           sizes="(max-width: 640px) 100vw, 208px"
+          playUrl={playUrl}
+          linkOnDesktop
         />
         <div className="p-4 flex flex-col flex-1 min-w-0">
           <h3 className="font-display font-semibold text-lg text-content-1 truncate">
@@ -213,6 +245,8 @@ export function GameCard({
         className="aspect-video"
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         letterClassName="text-3xl"
+        playUrl={playUrl}
+        linkOnDesktop
       />
 
       <div className="p-4 flex flex-col flex-1">

@@ -64,6 +64,14 @@ export function SocialConnectionsEditor({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const refreshLinks = useCallback(async () => {
+    const res = await fetch("/api/user/social");
+    if (res.ok) {
+      const data = await res.json();
+      setLinks(data.links ?? {});
+    }
+  }, []);
+
   useEffect(() => {
     const connected = searchParams.get("social_connected");
     const socialError = searchParams.get("social_error");
@@ -79,15 +87,7 @@ export function SocialConnectionsEditor({
           : "Could not verify that account. Try again or add a link manually."
       );
     }
-  }, [searchParams]);
-
-  const refreshLinks = useCallback(async () => {
-    const res = await fetch("/api/user/social");
-    if (res.ok) {
-      const data = await res.json();
-      setLinks(data.links ?? {});
-    }
-  }, []);
+  }, [searchParams, refreshLinks]);
 
   const openPlatform = (platform: SocialPlatformId) => {
     setActivePlatform(platform);

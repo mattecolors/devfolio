@@ -9,6 +9,7 @@ interface AvatarRingProps {
   fallbackLetter: string;
   size?: number;
   className?: string;
+  href?: string;
 }
 
 export function AvatarRing({
@@ -17,10 +18,11 @@ export function AvatarRing({
   fallbackLetter,
   size = 96,
   className,
+  href,
 }: AvatarRingProps) {
   const ringSize = size + 8;
 
-  return (
+  const content = (
     <div
       className={`relative inline-flex ${className ?? ""}`}
       style={{ width: ringSize, height: ringSize }}
@@ -46,5 +48,19 @@ export function AvatarRing({
         />
       </div>
     </div>
+  );
+
+  if (!href) return content;
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex rounded-full transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      title="View Roblox profile"
+    >
+      {content}
+    </a>
   );
 }

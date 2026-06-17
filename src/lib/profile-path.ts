@@ -27,3 +27,7 @@ export function profilePath(slug: string): string {
 export function profilePublicUrl(slug: string, appUrl: string): string {
   return `${appUrl.replace(/\/$/, "")}${profilePath(slug)}`;
 }
+
+export function robloxProfileUrl(robloxId: string): string {
+  return `https://www.roblox.com/users/${robloxId}/profile`;
+}

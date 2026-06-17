@@ -26,7 +26,7 @@ function initials(name: string) {
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const user = session?.user;
@@ -34,15 +34,12 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
     ? (user.displayName ?? user.name ?? user.robloxUsername ?? "Account")
     : "";
   const avatarUrl = user?.avatarUrl ?? user?.image ?? null;
+  const showAvatar = avatarUrl && failedAvatarUrl !== avatarUrl;
   const profileHref = user?.slug
     ? profilePath(user.slug)
     : user?.robloxUsername
       ? profilePath(user.robloxUsername)
       : "/dashboard";
-
-  useEffect(() => {
-    setAvatarError(false);
-  }, [avatarUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,13 +81,13 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         )}
       >
         <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full overflow-hidden bg-surface-subtle border border-line">
-          {avatarUrl && !avatarError ? (
+          {showAvatar ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={avatarUrl}
               alt=""
               className="h-full w-full object-cover"
-              onError={() => setAvatarError(true)}
+              onError={() => setFailedAvatarUrl(avatarUrl)}
             />
           ) : (
             <span className="text-[10px] font-medium text-content-2">

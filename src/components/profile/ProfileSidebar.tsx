@@ -14,6 +14,7 @@ import {
   socialDisplayLabel,
   socialHref,
 } from "@/lib/social-links";
+import { robloxProfileUrl } from "@/lib/profile-path";
 import { AvatarRing } from "@/components/profile/AvatarRing";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { ShareButton } from "@/components/profile/ShareButton";
@@ -97,6 +98,7 @@ export function ProfileSidebar({
           fallbackLetter={profile.robloxUsername[0] ?? "?"}
           size={104}
           className="mb-5"
+          href={robloxProfileUrl(profile.robloxId)}
         />
 
         <h1 className="font-display font-bold text-2xl text-content-1">

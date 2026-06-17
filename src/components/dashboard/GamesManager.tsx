@@ -19,16 +19,9 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  Eye,
-  EyeOff,
-  GripVertical,
-  RefreshCw,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Eye, EyeOff, GripVertical, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { formatNumber, getLikeRatio } from "@/lib/utils";
+import { formatNumber, getLikeRatio, cn } from "@/lib/utils";
 
 export interface DashboardGame {
   id: string;
@@ -57,11 +50,9 @@ interface GamesManagerProps {
 function SortableGameRow({
   game,
   onToggleVisibility,
-  onDelete,
 }: {
   game: DashboardGame;
   onToggleVisibility: (id: string, visible: boolean) => void;
-  onDelete: (id: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: game.id });
@@ -72,12 +63,18 @@ function SortableGameRow({
   };
 
   const ratio = getLikeRatio(game.likes, game.dislikes);
+  const isHidden = !game.isVisible;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className="surface-card rounded-xl p-3 flex items-center gap-3"
+      className={cn(
+        "rounded-xl p-3 flex items-center gap-3 border transition-colors",
+        isHidden
+          ? "border-red-500/35 bg-red-500/[0.06]"
+          : "surface-card border-line"
+      )}
     >
       <button
         type="button"
@@ -88,8 +85,15 @@ function SortableGameRow({
         <GripVertical size={16} />
       </button>
 
-      <div className="w-12 h-12 rounded-lg bg-surface-subtle border border-line overflow-hidden shrink-0 relative">
-        {game.thumbnailUrl ? (
+      <div
+        className={cn(
+          "w-12 h-12 rounded-lg border overflow-hidden shrink-0 relative",
+          isHidden
+            ? "border-red-500/30 bg-red-500/10"
+            : "bg-surface-subtle border-line"
+        )}
+      >
+        {game.thumbnailUrl && !isHidden ? (
           <Image
             src={game.thumbnailUrl}
             alt=""
@@ -98,14 +102,38 @@ function SortableGameRow({
             sizes="48px"
           />
         ) : (
-          <div className="w-full h-full bg-zinc-700" />
+          <div
+            className={cn(
+              "w-full h-full flex items-center justify-center",
+              isHidden ? "text-red-400/70" : "bg-zinc-700"
+            )}
+          >
+            {isHidden ? <EyeOff size={18} /> : null}
+          </div>
         )}
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm text-content-1 truncate">
-          {game.title}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p
+            className={cn(
+              "font-medium text-sm truncate",
+              isHidden ? "text-red-200/90" : "text-content-1"
+            )}
+          >
+            {game.title}
+          </p>
+          {isHidden && (
+            <span className="shrink-0 text-[10px] font-medium text-red-400 bg-red-500/15 px-2 py-0.5 rounded-full border border-red-500/30">
+              Hidden from portfolio
+            </span>
+          )}
+          {game.isPrivate && (
+            <span className="shrink-0 text-[10px] font-medium text-warm bg-warm/10 px-2 py-0.5 rounded-full border border-warm/25">
+              Roblox private
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-2 text-xs text-content-3 font-mono mt-0.5">
           <span>{formatNumber(game.visits)} visits</span>
           {ratio > 0 && <span>· {ratio}% liked</span>}
@@ -118,24 +146,29 @@ function SortableGameRow({
             Verified ✓
           </span>
         )}
+        {isHidden && (
+          <p className="text-[10px] text-red-400/80 mt-1">
+            Not shown publicly and excluded from visit totals
+          </p>
+        )}
       </div>
 
       <button
         type="button"
         onClick={() => onToggleVisibility(game.id, !game.isVisible)}
-        className="p-2 rounded-lg text-content-3 hover:text-content-1 hover:bg-surface-subtle transition-colors"
-        title={game.isVisible ? "Hide from profile" : "Show on profile"}
+        className={cn(
+          "p-2 rounded-lg transition-colors shrink-0",
+          isHidden
+            ? "text-red-400 bg-red-500/15 border border-red-500/30 hover:bg-red-500/25"
+            : "text-content-3 hover:text-content-1 hover:bg-surface-subtle"
+        )}
+        title={
+          game.isVisible
+            ? "Hide from public portfolio"
+            : "Show on public portfolio"
+        }
       >
         {game.isVisible ? <Eye size={16} /> : <EyeOff size={16} />}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onDelete(game.id)}
-        className="p-2 rounded-lg text-content-3 hover:text-red-500 hover:bg-surface-subtle transition-colors"
-        title="Remove game"
-      >
-        <Trash2 size={16} />
       </button>
     </div>
   );
@@ -144,8 +177,6 @@ function SortableGameRow({
 export function GamesManager({ initialGames }: GamesManagerProps) {
   const [games, setGames] = useState(initialGames);
   const [syncing, setSyncing] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [placeId, setPlaceId] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -186,35 +217,6 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
     }
   };
 
-  const handleAddGame = async () => {
-    if (!placeId.trim()) return;
-    setAdding(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/games", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ placeId: placeId.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(
-          data.error === "ALREADY_EXISTS"
-            ? "Game already in your portfolio"
-            : "Could not add game — check the place ID"
-        );
-        return;
-      }
-      setPlaceId("");
-      setMessage("Game added");
-      await refreshGames();
-    } catch {
-      setError("Network error");
-    } finally {
-      setAdding(false);
-    }
-  };
-
   const handleToggleVisibility = async (id: string, isVisible: boolean) => {
     setGames((prev) =>
       prev.map((g) => (g.id === id ? { ...g, isVisible } : g))
@@ -224,12 +226,6 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isVisible }),
     });
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!confirm("Remove this game from your portfolio?")) return;
-    setGames((prev) => prev.filter((g) => g.id !== id));
-    await fetch(`/api/games/${id}`, { method: "DELETE" });
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
@@ -250,6 +246,7 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
 
   const soloGames = games.filter((g) => !g.isGroupGame);
   const groupGames = games.filter((g) => g.isGroupGame);
+  const hiddenCount = games.filter((g) => !g.isVisible).length;
 
   return (
     <div className="space-y-6">
@@ -259,7 +256,14 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
             My Games
           </h1>
           <p className="text-sm text-content-2 mt-1">
-            {games.length} games · drag to reorder · toggle visibility
+            {games.length} games synced · drag to reorder · hide games you
+            don&apos;t want on your public portfolio
+            {hiddenCount > 0 && (
+              <span className="text-red-400">
+                {" "}
+                · {hiddenCount} hidden
+              </span>
+            )}
           </p>
         </div>
         <Button
@@ -284,24 +288,12 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
         </p>
       )}
 
-      <div className="surface-card rounded-xl p-4 flex flex-wrap gap-2">
-        <input
-          type="text"
-          placeholder="Add game by place ID"
-          value={placeId}
-          onChange={(e) => setPlaceId(e.target.value)}
-          className="flex-1 min-w-[200px] h-10 px-3 rounded-lg bg-surface-raised border border-line text-sm font-mono text-content-1"
-        />
-        <Button
-          type="button"
-          onClick={handleAddGame}
-          disabled={adding || !placeId.trim()}
-          className="gap-1.5"
-        >
-          <Plus size={14} />
-          {adding ? "Adding..." : "Add game"}
-        </Button>
-      </div>
+      <p className="text-xs text-content-3">
+        Games are imported from your Roblox account and groups. You can hide
+        games from your public page — hidden games stay in your library but
+        won&apos;t appear or count toward stats. Games cannot be deleted or
+        added manually.
+      </p>
 
       {games.length === 0 ? (
         <div className="surface-card rounded-xl p-8 text-center">
@@ -333,7 +325,6 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
                       key={game.id}
                       game={game}
                       onToggleVisibility={handleToggleVisibility}
-                      onDelete={handleDelete}
                     />
                   ))}
                 </div>
@@ -356,7 +347,6 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
                       key={game.id}
                       game={game}
                       onToggleVisibility={handleToggleVisibility}
-                      onDelete={handleDelete}
                     />
                   ))}
                 </div>

@@ -7,7 +7,6 @@ import {
   invalidateUserGameCache,
 } from "@/lib/roblox";
 import type { PortfolioGame } from "@/types";
-import { mapGenre } from "@/lib/genres";
 
 const SYNC_COOLDOWN_SEC = 600;
 
@@ -94,12 +93,45 @@ export async function syncGamesFromRoblox(
   );
 
   await prisma.$transaction(async (tx) => {
-    await tx.game.deleteMany({ where: { userId } });
+    const existing = await tx.game.findMany({
+      where: { userId },
+      select: { id: true, universeId: true, isVisible: true, sortOrder: true },
+    });
+    const byUniverse = new Map(existing.map((g) => [g.universeId, g]));
 
     for (let i = 0; i < portfolioGames.length; i++) {
-      await tx.game.create({
-        data: portfolioToDbGame(portfolioGames[i], userId, i),
-      });
+      const portfolioGame = portfolioGames[i];
+      const prev = byUniverse.get(portfolioGame.universeId);
+      const data = portfolioToDbGame(
+        portfolioGame,
+        userId,
+        prev?.sortOrder ?? i
+      );
+
+      if (prev) {
+        await tx.game.update({
+          where: { id: prev.id },
+          data: {
+            placeId: data.placeId,
+            title: data.title,
+            thumbnailUrl: data.thumbnailUrl,
+            visits: data.visits,
+            likes: data.likes,
+            dislikes: data.dislikes,
+            concurrent: data.concurrent,
+            favorites: data.favorites,
+            genre: data.genre,
+            isGroupGame: data.isGroupGame,
+            groupName: data.groupName,
+            isPrivate: data.isPrivate,
+            lastSynced: data.lastSynced,
+            isVisible: prev.isVisible,
+            sortOrder: prev.sortOrder,
+          },
+        });
+      } else {
+        await tx.game.create({ data });
+      }
     }
   }).catch((err) => {
     console.error(
@@ -121,95 +153,6 @@ export async function syncGamesFromRoblox(
     totalVisits,
     fetchedUniverseIds: [...fetchedIds],
   };
-}
-
-export async function addGameByPlaceId(
-  userId: string,
-  placeId: string
-): Promise<{ created: boolean; gameId: string }> {
-  const universeRes = await fetch(
-    `https://apis.roblox.com/universes/v1/places/${placeId}/universe`,
-    { headers: { Accept: "application/json" }, cache: "no-store" }
-  );
-  if (!universeRes.ok) throw new Error("PLACE_NOT_FOUND");
-
-  const { universeId } = (await universeRes.json()) as { universeId: number };
-
-  const [gameRes, thumbRes, votesRes] = await Promise.all([
-    fetch(
-      `https://games.roblox.com/v1/games?universeIds=${universeId}`,
-      { headers: { Accept: "application/json" }, cache: "no-store" }
-    ),
-    fetch(
-      `https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeId}&size=512x512&format=Png`,
-      { headers: { Accept: "application/json" }, cache: "no-store" }
-    ),
-    fetch(
-      `https://games.roblox.com/v1/games/${universeId}/votes`,
-      { headers: { Accept: "application/json" }, cache: "no-store" }
-    ),
-  ]);
-
-  if (!gameRes.ok) throw new Error("GAME_NOT_FOUND");
-
-  const gameData = (await gameRes.json()) as {
-    data?: {
-      id: number;
-      rootPlaceId?: number;
-      name: string;
-      visits?: number;
-      playing?: number;
-      favoritedCount?: number;
-      genre?: string;
-    }[];
-  };
-  const game = gameData.data?.[0];
-  if (!game) throw new Error("GAME_NOT_FOUND");
-
-  const thumbJson = thumbRes.ok
-    ? ((await thumbRes.json()) as {
-        data?: { imageUrl?: string }[];
-      })
-    : { data: [] };
-  const votes = votesRes.ok
-    ? ((await votesRes.json()) as { upVotes: number; downVotes: number })
-    : { upVotes: 0, downVotes: 0 };
-
-  const maxOrder = await prisma.game.aggregate({
-    where: { userId },
-    _max: { sortOrder: true },
-  });
-
-  const existing = await prisma.game.findUnique({
-    where: {
-      userId_universeId: {
-        userId,
-        universeId: String(universeId),
-      },
-    },
-  });
-
-  if (existing) throw new Error("ALREADY_EXISTS");
-
-  const created = await prisma.game.create({
-    data: {
-      universeId: String(universeId),
-      placeId: String(game.rootPlaceId ?? placeId),
-      title: game.name,
-      thumbnailUrl: thumbJson.data?.[0]?.imageUrl ?? null,
-      visits: BigInt(game.visits ?? 0),
-      likes: votes.upVotes,
-      dislikes: votes.downVotes,
-      concurrent: game.playing ?? 0,
-      favorites: game.favoritedCount ?? 0,
-      genre: mapGenre(game.genre),
-      userId,
-      sortOrder: (maxOrder._max.sortOrder ?? -1) + 1,
-      lastSynced: new Date(),
-    },
-  });
-
-  return { created: true, gameId: created.id };
 }
 
 export function serializeGame(game: {

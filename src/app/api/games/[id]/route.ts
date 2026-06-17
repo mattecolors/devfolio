@@ -34,23 +34,3 @@ export async function PATCH(request: Request, { params }: RouteProps) {
 
   return NextResponse.json({ id: updated.id, isVisible: updated.isVisible });
 }
-
-export async function DELETE(_request: Request, { params }: RouteProps) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const { id } = await params;
-
-  const game = await prisma.game.findFirst({
-    where: { id, userId: session.user.id },
-  });
-
-  if (!game) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  await prisma.game.delete({ where: { id } });
-  return NextResponse.json({ success: true });
-}

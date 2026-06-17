@@ -9,7 +9,6 @@ import { MobileStatsStrip } from "@/components/profile/MobileStatsStrip";
 import { PreviewHeaderBar } from "@/components/profile/PreviewHeaderBar";
 import { ClaimNudge } from "@/components/profile/ClaimNudge";
 import { ProfileThemeWrapper } from "@/components/profile/ProfileThemeWrapper";
-import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 import { Watermark } from "@/components/profile/Watermark";
 import { ShareButton } from "@/components/profile/ShareButton";
 import { SyncProgressBar } from "@/components/profile/SyncProgressBar";
@@ -143,8 +142,6 @@ export function ProfileView({
         />
       )}
 
-      {!isPreview && <ProfileBackButton />}
-
       {isPreview && <ClaimNudge />}
 
       {profile.apiError && (
@@ -159,7 +156,7 @@ export function ProfileView({
         loading={statsLoading}
         syncing={isSyncing && showStats}
         statsFlash={statsFlash}
-        stickyTop={isPreview ? "top-0" : "top-14"}
+        stickyTop="top-14"
       />
 
       <div

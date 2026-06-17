@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 
 interface ProfileNotFoundProps {
   username: string;
@@ -35,8 +34,7 @@ export function ProfileNotFound({
   };
 
   return (
-    <main className="min-h-screen bg-surface flex items-center justify-center px-4">
-      <ProfileBackButton />
+    <main className="min-h-[calc(100dvh-3.5rem)] bg-surface flex items-center justify-center px-4">
       <div className="surface-card rounded-xl p-8 text-center max-w-md w-full">
         <h1 className="font-display font-bold text-2xl text-content-1 mb-2">
           {isError ? "Something went wrong" : "User not found"}

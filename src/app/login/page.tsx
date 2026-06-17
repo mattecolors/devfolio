@@ -17,7 +17,7 @@ export default function LoginPage() {
 
 function LoginPageFallback() {
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
+    <div className="min-h-[calc(100dvh-3.5rem)] bg-surface flex flex-col">
       <div className="flex-1 flex items-center justify-center px-4 py-12">
         <p className="text-sm text-content-3">Loading...</p>
       </div>
@@ -56,7 +56,7 @@ function LoginPageContent() {
 
   if (status === "loading" || status === "authenticated") {
     return (
-      <div className="min-h-screen bg-surface flex flex-col">
+      <div className="min-h-[calc(100dvh-3.5rem)] bg-surface flex flex-col">
         <div className="flex-1 flex items-center justify-center px-4 py-12">
           <p className="text-sm text-content-3">
             {status === "authenticated" ? "Taking you to your dashboard..." : "Loading..."}
@@ -117,7 +117,7 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
+    <div className="min-h-[calc(100dvh-3.5rem)] bg-surface flex flex-col">
       <div className="flex-1 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         <Link

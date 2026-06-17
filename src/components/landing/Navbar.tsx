@@ -1,31 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useSession } from "next-auth/react";
 import { AuthNavActions } from "@/components/auth/AuthNavActions";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { NavHowItWorks } from "@/components/landing/NavLinks";
 
-export function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
+const linkClass =
+  "hover:text-content-1 transition-colors duration-150";
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+export function Navbar() {
+  const { data: session } = useSession();
 
   return (
-    <nav
-      className={cn(
-        "fixed top-0 inset-x-0 z-50 h-14 transition-all duration-200",
-        scrolled
-          ? "bg-surface-raised/90 border-b border-line backdrop-blur-sm"
-          : "bg-transparent border-b border-transparent"
-      )}
-    >
+    <nav className="fixed top-0 inset-x-0 z-50 h-14 bg-surface-raised/95 border-b border-line backdrop-blur-sm">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
         <Link
           href="/"
@@ -35,13 +23,15 @@ export function Navbar() {
         </Link>
 
         <div className="hidden sm:flex items-center gap-8 text-sm text-content-2">
-          <Link
-            href="/explore"
-            className="hover:text-content-1 transition-colors duration-150"
-          >
+          <Link href="/explore" className={linkClass}>
             Explore
           </Link>
-          <NavHowItWorks className="hover:text-content-1 transition-colors duration-150" />
+          <NavHowItWorks className={linkClass} />
+          {session?.user && (
+            <Link href="/dashboard" className={linkClass}>
+              Dashboard
+            </Link>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

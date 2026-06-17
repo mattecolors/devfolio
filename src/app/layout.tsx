@@ -3,7 +3,7 @@ import { Inter, JetBrains_Mono, Syne } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { AppChrome } from "@/components/layout/AppChrome";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
 import { getAppUrl } from "@/lib/app-url";
 
@@ -72,7 +72,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <ScrollRestoration />
-            <ErrorBoundary>{children}</ErrorBoundary>
+            <AppChrome>{children}</AppChrome>
           </AuthProvider>
         </ThemeProvider>
       </body>

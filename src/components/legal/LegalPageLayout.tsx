@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
 
@@ -16,9 +15,7 @@ export function LegalPageLayout({
 }: LegalPageLayoutProps) {
   return (
     <main className="min-h-screen pb-16 sm:pb-0 bg-surface">
-      <Navbar />
-
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16">
+      <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-16">
         <header className="mb-10 pb-8 border-b border-line">
           <p className="text-[11px] uppercase tracking-[0.2em] text-content-3 mb-3">
             Legal

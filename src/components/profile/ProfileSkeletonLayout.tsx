@@ -1,11 +1,9 @@
 import { ProfileHeroSkeleton, GameCardSkeleton } from "@/components/ui/Skeleton";
-import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 
 export function ProfileSkeletonLayout() {
   return (
-    <main className="min-h-screen bg-surface">
-      <ProfileBackButton />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-14 pt-16">
+    <main className="min-h-[calc(100dvh-3.5rem)] bg-surface">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-14">
         <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-12">
           <ProfileHeroSkeleton />
           <div className="mt-8 lg:mt-0">

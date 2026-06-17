@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { signOut, useSession } from "next-auth/react";
 import {
   ChevronDown,
@@ -31,14 +30,21 @@ function initials(name: string) {
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const user = session?.user;
-  if (!user) return null;
+  const displayName = user
+    ? (user.displayName ?? user.name ?? user.robloxUsername ?? "Account")
+    : "";
+  const avatarUrl = user?.avatarUrl ?? user?.image ?? null;
+  const profileHref = user
+    ? profilePath(user.slug, user.robloxUsername)
+    : "/dashboard";
 
-  const displayName = user.displayName ?? user.name ?? user.robloxUsername ?? "Account";
-  const avatarUrl = user.avatarUrl ?? user.image ?? null;
-  const profileHref = profilePath(user.slug, user.robloxUsername);
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +63,8 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [open]);
+
+  if (!user) return null;
 
   const menuItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -77,17 +85,17 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           compact ? "h-9 px-2" : "h-9 pl-1.5 pr-2.5"
         )}
       >
-        <span className="relative h-7 w-7 shrink-0 rounded-full overflow-hidden bg-surface-subtle border border-line">
-          {avatarUrl ? (
-            <Image
+        <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full overflow-hidden bg-surface-subtle border border-line">
+          {avatarUrl && !avatarError ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               src={avatarUrl}
               alt=""
-              fill
-              sizes="28px"
-              className="object-cover"
+              className="h-full w-full object-cover"
+              onError={() => setAvatarError(true)}
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-[10px] font-medium text-content-2">
+            <span className="text-[10px] font-medium text-content-2">
               {initials(displayName)}
             </span>
           )}

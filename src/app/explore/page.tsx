@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Navbar } from "@/components/landing/Navbar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { ExploreClient } from "@/components/explore/ExploreClient";
 import { Footer } from "@/components/landing/Footer";
@@ -11,9 +10,7 @@ export default async function ExplorePage() {
 
   return (
     <main className="min-h-screen pb-16 sm:pb-0 bg-surface">
-      <Navbar />
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-24 pb-12">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-12">
         <h1 className="font-display font-bold text-section text-content-1">
           Explore
         </h1>

@@ -35,7 +35,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
   };
 
   return (
-    <section className="relative min-h-[85vh] flex items-center pt-14 noise-texture border-b border-line overflow-visible">
+    <section className="relative min-h-[85vh] flex items-center noise-texture border-b border-line overflow-visible">
       <div className="absolute inset-0 dot-grid pointer-events-none" />
       <BackgroundDecor />
 

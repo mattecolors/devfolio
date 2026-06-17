@@ -1,4 +1,3 @@
-import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { StatTicker } from "@/components/landing/StatTicker";
 import { FeaturedProfiles } from "@/components/landing/FeaturedProfiles";
@@ -17,7 +16,6 @@ export default async function HomePage() {
   return (
     <main className="min-h-screen pb-16 sm:pb-0">
       <HomeScrollHandler />
-      <Navbar />
       <HeroSection heroGame={heroGame} />
       <StatTicker />
       <FeaturedProfiles />

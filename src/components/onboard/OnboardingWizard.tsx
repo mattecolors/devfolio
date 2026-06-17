@@ -81,12 +81,9 @@ export function OnboardingWizard({
   const stepIndex = steps.indexOf(step);
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
-      <header className="border-b border-line px-4 py-4">
-        <div className="max-w-lg mx-auto flex items-center justify-between">
-          <Link href="/" className="font-display font-bold text-content-1">
-            DevFolio
-          </Link>
+    <div className="min-h-[calc(100dvh-3.5rem)] bg-surface flex flex-col">
+      <div className="border-b border-line px-4 py-4">
+        <div className="max-w-lg mx-auto flex justify-end">
           <div className="flex gap-1">
             {steps.map((s, i) => (
               <div
@@ -98,7 +95,7 @@ export function OnboardingWizard({
             ))}
           </div>
         </div>
-      </header>
+      </div>
 
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="max-w-lg w-full">

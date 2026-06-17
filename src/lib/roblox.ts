@@ -6,6 +6,7 @@ import type {
   PortfolioProfile,
   PortfolioGame,
   ProfileTheme,
+  SyncProgress,
 } from "@/types";
 import { DEFAULT_THEME } from "@/types";
 import { cacheGet, cacheGetOrSet, cacheDelete, cacheSet } from "./cache";
@@ -53,6 +54,7 @@ interface PipelineOptions {
   skipCache?: boolean;
   debugUsername?: string;
   soloOnly?: boolean;
+  soloFast?: boolean;
   groupChunkIndex?: number;
   groupChunkSize?: number;
 }
@@ -139,14 +141,18 @@ interface RoleFilterCache {
   complete: boolean;
 }
 
-interface SyncProgressCache {
-  status: "syncing" | "complete" | "error";
-  membershipsTotal: number;
-  membershipsVerified: number;
-  qualifyingGroupsTotal: number;
-  groupsFetched: number;
-  gamesFound: number;
+interface SyncProgressCache extends SyncProgress {
   updatedAt: string;
+}
+
+function toSyncProgress(cache: SyncProgressCache): SyncProgress {
+  return {
+    phase: cache.phase,
+    soloGamesLoaded: cache.soloGamesLoaded,
+    groupsTotal: cache.groupsTotal,
+    groupsProcessed: cache.groupsProcessed,
+    gamesFoundSoFar: cache.gamesFoundSoFar,
+  };
 }
 
 async function fetchGroupOwnerIdDirect(groupId: number): Promise<number> {
@@ -325,8 +331,9 @@ async function updateSyncProgress(
 
 export async function getSyncProgress(
   userId: number
-): Promise<SyncProgressCache | null> {
-  return cacheGet<SyncProgressCache>(syncProgressCacheKey(userId));
+): Promise<SyncProgress | null> {
+  const cached = await cacheGet<SyncProgressCache>(syncProgressCacheKey(userId));
+  return cached ? toSyncProgress(cached) : null;
 }
 
 interface RobloxFetchOptions {
@@ -343,7 +350,7 @@ interface GameSourcesResult {
     next: number | null;
     isComplete: boolean;
   };
-  syncProgress?: SyncProgressCache;
+  syncProgress?: SyncProgress;
 }
 
 interface GameSource {
@@ -767,18 +774,35 @@ async function getAllGameSources(
         `chunk ok=${chunkSucceeded} fail=${chunkFailed}, complete=${isComplete}`
     );
 
-    const groupsFetched = Math.min(
+    const groupsFetchedEnd = Math.min(
       (chunkIndex + 1) * groupsPerChunk,
       totalGroups
     );
+    const rolesFetchedSoFar = rolesToFetch.slice(0, groupsFetchedEnd);
+    const gamesSeen = new Set(seenIds);
+    const { sources: groupGamesSoFar } = await loadGroupSourcesFromCache(
+      rolesFetchedSoFar,
+      gamesSeen,
+      mergeContext
+    );
+    const gamesFoundSoFar = sources.length + groupGamesSoFar.length;
+
+    const qualTotal = rolesToFetch.length;
+    const qualFetched = groupsFetchedEnd;
+    const groupsProcessed =
+      qualTotal > 0
+        ? Math.min(
+            membershipsTotal,
+            Math.round((qualFetched / qualTotal) * membershipsTotal)
+          )
+        : membershipsTotal;
 
     const syncProgress: SyncProgressCache = {
-      status: isComplete ? "complete" : "syncing",
-      membershipsTotal,
-      membershipsVerified: membershipsTotal,
-      qualifyingGroupsTotal: totalGroups,
-      groupsFetched,
-      gamesFound: isComplete ? fullSources.length : sources.length + chunkSources.length,
+      phase: isComplete ? "complete" : "verifying_groups",
+      soloGamesLoaded: sources.length,
+      groupsTotal: membershipsTotal,
+      groupsProcessed,
+      gamesFoundSoFar,
       updatedAt: new Date().toISOString(),
     };
     await updateSyncProgress(userId, syncProgress);
@@ -797,7 +821,7 @@ async function getAllGameSources(
         next: isComplete ? null : chunkIndex + 1,
         isComplete,
       },
-      syncProgress,
+      syncProgress: toSyncProgress(syncProgress),
     };
   }
 
@@ -1052,47 +1076,12 @@ function isSoloCreator(game: RobloxGame, userId: number): boolean {
   return game.creator?.type === "User" && game.creator.id === userId;
 }
 
-/** Fast path for progressive chunk sync — avoids stats/thumbnail/votes APIs (429-prone). */
-function buildLightweightChunkGames(
-  sources: GameSource[],
-  userId: number
-): PortfolioGame[] {
-  return sources
-    .map((source) => {
-      const game = source.game;
-      const visits = Number(game.placeVisits ?? 0);
-      const solo = isSoloCreator(game, userId);
-
-      return {
-        universeId: String(game.id),
-        placeId: String(game.rootPlaceId),
-        title: game.name,
-        thumbnailUrl: "",
-        visits,
-        likes: 0,
-        dislikes: 0,
-        concurrent: 0,
-        favorites: 0,
-        genre: "All" as const,
-        verificationScore: 0,
-        verificationStatus: "unverified" as const,
-        isGroupGame: source.isGroupGame,
-        groupName: source.groupName,
-        isPrivate: false,
-        isSolo: solo && !source.isGroupGame,
-        createdAt: game.created,
-        lastSynced: new Date().toISOString(),
-      };
-    })
-    .sort((a, b) => b.visits - a.visits);
-}
-
 async function getGameVotesThrottled(
   universeIds: number[],
-  options?: { delayMs?: number; skipCache?: boolean }
+  options?: { delayMs?: number; skipCache?: boolean; batchSize?: number }
 ): Promise<RobloxGameVotes[]> {
   const delayMs = options?.delayMs ?? 300;
-  const batchSize = 5;
+  const batchSize = options?.batchSize ?? 5;
   const results: RobloxGameVotes[] = [];
 
   for (let i = 0; i < universeIds.length; i += batchSize) {
@@ -1101,7 +1090,7 @@ async function getGameVotesThrottled(
       batch.map((id) => getGameVotes(id, { skipCache: options?.skipCache }))
     );
     results.push(...batchResults);
-    if (i + batchSize < universeIds.length) {
+    if (delayMs > 0 && i + batchSize < universeIds.length) {
       await sleep(delayMs);
     }
   }
@@ -1119,7 +1108,8 @@ async function buildPortfolioGames(
   const games = sources.map((s) => s.game);
   const universeIds = games.map((g) => g.id);
   const debugUsername = pipeline?.debugUsername;
-  const throttleEnrichment = pipeline?.skipCache || ROBLOX_FETCH_NO_STORE;
+  const throttleEnrichment =
+    !pipeline?.soloFast && (pipeline?.skipCache || ROBLOX_FETCH_NO_STORE);
 
   let stats: RobloxGameStats[];
   let thumbnails: Record<number, string>;
@@ -1132,6 +1122,12 @@ async function buildPortfolioGames(
       delayMs: 400,
       skipCache: true,
     });
+  } else if (pipeline?.soloFast) {
+    [stats, thumbnails, votesList] = await Promise.all([
+      getGameStats(universeIds, pipeline),
+      getGameThumbnails(universeIds, pipeline),
+      getGameVotesThrottled(universeIds, { delayMs: 0, batchSize: 12 }),
+    ]);
   } else {
     [stats, thumbnails, votesList] = await Promise.all([
       getGameStats(universeIds, pipeline),
@@ -1250,6 +1246,17 @@ function buildStats(games: PortfolioGame[], label?: string) {
   return buildPortfolioStats(games, label);
 }
 
+async function getMembershipsTotal(
+  userId: number,
+  pipeline?: PipelineOptions
+): Promise<number> {
+  const cached = await cacheGet<RoleFilterCache>(roleFilterCacheKey(userId));
+  if (cached?.membershipsTotal) return cached.membershipsTotal;
+
+  const roles = await getUserGroupRoles(userId, pipeline);
+  return roles.length;
+}
+
 async function fetchFreshProfile(
   username: string,
   theme?: Partial<ProfileTheme>,
@@ -1268,6 +1275,7 @@ async function fetchFreshProfile(
     skipCache: options?.skipCache || ROBLOX_FETCH_NO_STORE,
     debugUsername: isDebugUser(username) ? username : undefined,
     soloOnly: options?.soloOnly,
+    soloFast: options?.soloOnly,
     groupChunkIndex: options?.groupChunkIndex,
     groupChunkSize: options?.groupChunkSize,
   };
@@ -1275,11 +1283,16 @@ async function fetchFreshProfile(
   const countKey = `portfolio:gamecount:${username.toLowerCase()}`;
   const prevCount = await cacheGet<number>(countKey);
 
-  const [avatarUrl, { sources, chunkSources, groupFetch, groupChunk, syncProgress }] =
-    await Promise.all([
-      getUserAvatar(user.id),
-      getAllGameSources(user.id, pipeline),
-    ]);
+  const [avatarUrl, membershipsTotal, gameSourcesResult] = await Promise.all([
+    getUserAvatar(user.id),
+    options?.soloOnly || options?.groupChunkIndex !== undefined
+      ? getMembershipsTotal(user.id, pipeline)
+      : Promise.resolve(0),
+    getAllGameSources(user.id, pipeline),
+  ]);
+
+  const { sources, chunkSources, groupFetch, groupChunk, syncProgress } =
+    gameSourcesResult;
 
   debugLog(username, "sources before buildPortfolioGames:", sources.length);
 
@@ -1314,18 +1327,9 @@ async function fetchFreshProfile(
 
   if (groupChunk?.isComplete) {
     chunkGames = undefined;
-    portfolioGames = buildLightweightChunkGames(sources, user.id);
-    try {
-      await sleep(2500);
-      portfolioGames = await buildPortfolioGames(sources, user.id, pipeline);
-    } catch (enrichErr) {
-      console.warn(
-        `[roblox] final stats enrichment failed for ${username}, using placeVisits:`,
-        enrichErr
-      );
-    }
+    portfolioGames = await buildPortfolioGames(sources, user.id, pipeline);
   } else if (isChunkedSync && chunkSources && chunkSources.length > 0) {
-    chunkGames = buildLightweightChunkGames(chunkSources, user.id);
+    chunkGames = await buildPortfolioGames(chunkSources, user.id, pipeline);
     portfolioGames = [];
   } else if (isChunkedSync) {
     portfolioGames = [];
@@ -1335,12 +1339,44 @@ async function fetchFreshProfile(
 
   if (isCompleteSync && syncProgress) {
     await updateSyncProgress(user.id, {
-      ...syncProgress,
-      status: "complete",
-      gamesFound: portfolioGames.length,
+      phase: "complete",
+      soloGamesLoaded: syncProgress.soloGamesLoaded,
+      groupsTotal: syncProgress.groupsTotal,
+      groupsProcessed: syncProgress.groupsTotal,
+      gamesFoundSoFar: portfolioGames.length,
       updatedAt: new Date().toISOString(),
     });
   }
+
+  const soloCount = sources.filter((s) => !s.isGroupGame).length;
+
+  const resolvedSyncProgress: SyncProgress | undefined = options?.soloOnly
+    ? {
+        phase: "verifying_groups",
+        soloGamesLoaded: portfolioGames.length,
+        groupsTotal: membershipsTotal,
+        groupsProcessed: 0,
+        gamesFoundSoFar: portfolioGames.length,
+      }
+    : syncProgress
+      ? {
+          ...syncProgress,
+          soloGamesLoaded: soloCount,
+          gamesFoundSoFar:
+            groupChunk?.isComplete
+              ? portfolioGames.length
+              : syncProgress.gamesFoundSoFar,
+          phase: groupChunk?.isComplete ? "complete" : syncProgress.phase,
+        }
+      : groupChunk?.isComplete
+        ? {
+            phase: "complete",
+            soloGamesLoaded: soloCount,
+            groupsTotal: membershipsTotal,
+            groupsProcessed: membershipsTotal,
+            gamesFoundSoFar: portfolioGames.length,
+          }
+        : undefined;
 
   const groupSyncStatus = options?.soloOnly
     ? "syncing"
@@ -1349,16 +1385,6 @@ async function fetchFreshProfile(
       : groupFetch.failed > 0
         ? "partial"
         : "complete";
-
-  const groupSyncNote = options?.soloOnly
-    ? "Syncing group games…"
-    : isChunkedSync && syncProgress
-      ? `Syncing… ${syncProgress.groupsFetched}/${syncProgress.qualifyingGroupsTotal} groups loaded · ${syncProgress.membershipsVerified}/${syncProgress.membershipsTotal} checked`
-      : isChunkedSync && groupChunk
-        ? `Syncing group games… (batch ${groupChunk.index + 1} of ${groupChunk.total})`
-        : groupFetch.failed > 0
-          ? `Still syncing some group games… (${groupFetch.succeeded}/${groupFetch.total} groups loaded)`
-          : undefined;
 
   console.log(
     "FINAL GAME COUNT:",
@@ -1398,19 +1424,10 @@ async function fetchFreshProfile(
     cached: false,
     apiError: false,
     groupSyncStatus,
-    groupSyncNote,
     groupChunkNext: groupChunk?.next ?? null,
     groupChunksTotal: groupChunk?.total,
     chunkGames,
-    syncProgress: syncProgress
-      ? {
-          membershipsTotal: syncProgress.membershipsTotal,
-          membershipsVerified: syncProgress.membershipsVerified,
-          qualifyingGroupsTotal: syncProgress.qualifyingGroupsTotal,
-          groupsFetched: syncProgress.groupsFetched,
-          gamesFound: syncProgress.gamesFound,
-        }
-      : undefined,
+    syncProgress: resolvedSyncProgress,
   };
 }
 
@@ -1574,8 +1591,13 @@ export async function buildPortfolioProfile(
       return {
         ...soloFallback,
         groupSyncStatus: "partial",
-        groupSyncNote:
-          "Full group sync failed — showing solo games. Try refreshing in a moment.",
+        syncProgress: {
+          phase: "verifying_groups",
+          soloGamesLoaded: soloFallback.games.length,
+          groupsTotal: 0,
+          groupsProcessed: 0,
+          gamesFoundSoFar: soloFallback.games.length,
+        },
         apiError: true,
       };
     }

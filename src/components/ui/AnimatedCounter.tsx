@@ -26,15 +26,26 @@ export function AnimatedCounter({
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: !live, margin: "-50px" });
-  const [display, setDisplay] = useState(0);
-  const prevValue = useRef(0);
+  const effectiveInView = live || isInView;
+  const [display, setDisplay] = useState(live ? value : 0);
+  const prevValue = useRef(live ? value : 0);
+  const [pulsing, setPulsing] = useState(false);
 
   useEffect(() => {
-    if (!isInView || loading) return;
+    if (!live || loading) return;
+    if (value !== prevValue.current) {
+      setPulsing(true);
+      const pulseTimer = setTimeout(() => setPulsing(false), 300);
+      return () => clearTimeout(pulseTimer);
+    }
+  }, [value, live, loading]);
+
+  useEffect(() => {
+    if (!effectiveInView || loading) return;
 
     const start = live ? prevValue.current : 0;
     const startTime = performance.now();
-    const animDuration = live ? Math.min(duration, 0.8) : duration;
+    const animDuration = live ? Math.min(duration, 0.6) : duration;
 
     const animate = (currentTime: number) => {
       const elapsed = currentTime - startTime;
@@ -51,7 +62,7 @@ export function AnimatedCounter({
     };
 
     requestAnimationFrame(animate);
-  }, [isInView, value, duration, loading, live]);
+  }, [effectiveInView, value, duration, loading, live]);
 
   if (loading) {
     return (
@@ -68,14 +79,15 @@ export function AnimatedCounter({
     <motion.span
       ref={ref}
       className={cn(
-        "font-mono tabular-nums transition-colors duration-500",
+        "font-mono tabular-nums rounded-md px-1 -mx-1 transition-colors",
         flash && "text-accent",
+        pulsing && "bg-accent/20",
+        !pulsing && "duration-300",
         className
       )}
-      initial={{ opacity: 0 }}
-      animate={isInView ? { opacity: 1 } : {}}
+      initial={{ opacity: live ? 1 : 0 }}
+      animate={{ opacity: effectiveInView ? 1 : live ? 1 : 0 }}
       transition={{ duration: 0.3 }}
-      key={live ? value : undefined}
     >
       {formatted}
     </motion.span>

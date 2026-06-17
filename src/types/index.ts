@@ -98,6 +98,14 @@ export interface PortfolioGame {
   lastSynced: string;
 }
 
+export interface SyncProgress {
+  phase: "loading_solo" | "verifying_groups" | "complete";
+  soloGamesLoaded: number;
+  groupsTotal: number;
+  groupsProcessed: number;
+  gamesFoundSoFar: number;
+}
+
 export interface PortfolioProfile {
   robloxId: string;
   robloxUsername: string;
@@ -120,19 +128,12 @@ export interface PortfolioProfile {
   cached: boolean;
   apiError?: boolean;
   groupSyncStatus?: "complete" | "syncing" | "partial";
-  groupSyncNote?: string;
   groupChunkNext?: number | null;
   groupChunksTotal?: number;
   /** New group games from the current chunk only — client merges across chunks. */
   chunkGames?: PortfolioGame[];
-  /** Live sync progress for progressive loading UI */
-  syncProgress?: {
-    membershipsTotal: number;
-    membershipsVerified: number;
-    qualifyingGroupsTotal: number;
-    groupsFetched: number;
-    gamesFound: number;
-  };
+  /** Unified sync progress — single source of truth for loading UI */
+  syncProgress?: SyncProgress;
   slug?: string;
   isClaimed?: boolean;
 }

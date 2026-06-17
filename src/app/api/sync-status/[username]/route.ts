@@ -22,13 +22,11 @@ export async function GET(
 
   return NextResponse.json(
     progress ?? {
-      status: "syncing",
-      membershipsTotal: 0,
-      membershipsVerified: 0,
-      qualifyingGroupsTotal: 0,
-      groupsFetched: 0,
-      gamesFound: 0,
-      updatedAt: new Date().toISOString(),
+      phase: "loading_solo",
+      soloGamesLoaded: 0,
+      groupsTotal: 0,
+      groupsProcessed: 0,
+      gamesFoundSoFar: 0,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

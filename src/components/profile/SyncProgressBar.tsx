@@ -1,34 +1,52 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { PortfolioProfile } from "@/types";
+import type { PortfolioProfile, SyncProgress } from "@/types";
 
 interface SyncProgressBarProps {
   profile: PortfolioProfile;
+  syncing?: boolean;
 }
 
-export function SyncProgressBar({ profile }: SyncProgressBarProps) {
-  const progress = profile.syncProgress;
-  if (!progress || profile.groupSyncStatus === "complete") return null;
+function resolveProgress(
+  profile: PortfolioProfile,
+  syncing: boolean
+): SyncProgress | null {
+  if (profile.syncProgress) return profile.syncProgress;
+  if (syncing && profile.games.length === 0) {
+    return {
+      phase: "loading_solo",
+      soloGamesLoaded: 0,
+      groupsTotal: 0,
+      groupsProcessed: 0,
+      gamesFoundSoFar: 0,
+    };
+  }
+  return null;
+}
 
-  const total = progress.membershipsTotal || 1;
-  const checked = progress.membershipsVerified;
-  const pct = Math.min(100, Math.round((checked / total) * 100));
+export function SyncProgressBar({ profile, syncing = false }: SyncProgressBarProps) {
+  const progress = resolveProgress(profile, syncing);
+  if (!progress || progress.phase === "complete") return null;
+  if (profile.groupSyncStatus === "complete") return null;
+
+  if (progress.phase === "loading_solo") {
+    return (
+      <div className="mb-4">
+        <p className="text-xs text-content-2">Loading your games...</p>
+      </div>
+    );
+  }
+
+  const total = progress.groupsTotal || 1;
+  const processed = progress.groupsProcessed;
+  const pct = Math.min(100, Math.round((processed / total) * 100));
 
   return (
     <div className="mb-4 space-y-2">
-      <div className="flex items-center justify-between gap-3 text-xs text-content-2">
-        <span>
-          Syncing… {checked}/{total} groups checked
-          {progress.qualifyingGroupsTotal > 0 && (
-            <span className="text-content-3">
-              {" "}
-              · {progress.groupsFetched}/{progress.qualifyingGroupsTotal} loaded
-            </span>
-          )}
-        </span>
-        <span className="font-mono text-content-3">{pct}%</span>
-      </div>
+      <p className="text-xs text-content-2">
+        Checking your groups for dev contributions... ({processed} of {total})
+      </p>
       <div className="h-1 w-full rounded-full bg-surface-subtle overflow-hidden border border-line">
         <motion.div
           className="h-full bg-info rounded-full"

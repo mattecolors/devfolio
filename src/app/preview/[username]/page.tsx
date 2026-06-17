@@ -53,7 +53,6 @@ async function fetchProfileApi(
 }
 
 const CHUNK_MAX_RETRIES = 3;
-const POLL_INTERVAL_MS = 1500;
 
 export default function PreviewProfilePage() {
   const params = useParams();
@@ -63,9 +62,11 @@ export default function PreviewProfilePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [syncingGroups, setSyncingGroups] = useState(false);
   const [newGameIds, setNewGameIds] = useState<Set<string>>(new Set());
+  const [statsBump, setStatsBump] = useState(0);
   const [error, setError] = useState("");
   const [errorVariant, setErrorVariant] = useState<ErrorVariant>("not_found");
   const [isClaimed, setIsClaimed] = useState(false);
+  const prevStatsRef = useRef<string>("");
 
   const loadClaimed = useCallback(async () => {
     const claimedRes = await fetch(
@@ -76,6 +77,14 @@ export default function PreviewProfilePage() {
       setIsClaimed(claimedData.claimed);
     }
   }, [username]);
+
+  const bumpStatsIfChanged = useCallback((merged: PortfolioProfile) => {
+    const key = JSON.stringify(merged.stats);
+    if (prevStatsRef.current && key !== prevStatsRef.current) {
+      setStatsBump((n) => n + 1);
+    }
+    prevStatsRef.current = key;
+  }, []);
 
   const syncGroupChunks = useCallback(
     async (baselineGames: PortfolioGame[], nocache = false) => {
@@ -136,7 +145,9 @@ export default function PreviewProfilePage() {
         for (const g of mergedGames) prevIds.add(g.universeId);
         if (addedIds.size > 0) setNewGameIds(addedIds);
 
-        setProfile(withMergedGames(chunkData, mergedGames));
+        const mergedProfile = withMergedGames(chunkData, mergedGames);
+        bumpStatsIfChanged(mergedProfile);
+        setProfile(mergedProfile);
 
         if (
           chunkData.groupSyncStatus === "complete" ||
@@ -155,14 +166,13 @@ export default function PreviewProfilePage() {
 
       return false;
     },
-    [username]
+    [username, bumpStatsIfChanged]
   );
 
   useEffect(() => {
     if (!username) return;
 
     let cancelled = false;
-    let pollTimer: ReturnType<typeof setInterval> | undefined;
 
     void (async () => {
       setError("");
@@ -188,38 +198,11 @@ export default function PreviewProfilePage() {
         }
 
         const quickProfile = data as PortfolioProfile;
+        prevStatsRef.current = JSON.stringify(quickProfile.stats);
         setProfile(quickProfile);
         setLoading(false);
         setSyncingGroups(true);
         void loadClaimed();
-
-        pollTimer = setInterval(async () => {
-          try {
-            const statusRes = await fetch(
-              `/api/sync-status/${encodeURIComponent(username)}`,
-              { cache: "no-store" }
-            );
-            if (!statusRes.ok || cancelled) return;
-            const status = await statusRes.json();
-            if (status.status === "complete") return;
-            setProfile((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    syncProgress: {
-                      membershipsTotal: status.membershipsTotal,
-                      membershipsVerified: status.membershipsVerified,
-                      qualifyingGroupsTotal: status.qualifyingGroupsTotal,
-                      groupsFetched: status.groupsFetched,
-                      gamesFound: status.gamesFound,
-                    },
-                  }
-                : prev
-            );
-          } catch {
-            // ignore poll errors
-          }
-        }, POLL_INTERVAL_MS);
 
         const soloGames = quickProfile.games;
         const fullOk = await syncGroupChunks(soloGames, false);
@@ -229,8 +212,6 @@ export default function PreviewProfilePage() {
               ? {
                   ...prev,
                   groupSyncStatus: "partial",
-                  groupSyncNote:
-                    "Still syncing some group games… try Refresh stats.",
                 }
               : prev
           );
@@ -244,14 +225,12 @@ export default function PreviewProfilePage() {
       } finally {
         if (!cancelled) {
           setSyncingGroups(false);
-          if (pollTimer) clearInterval(pollTimer);
         }
       }
     })();
 
     return () => {
       cancelled = true;
-      if (pollTimer) clearInterval(pollTimer);
     };
   }, [username, syncGroupChunks, loadClaimed]);
 
@@ -267,6 +246,9 @@ export default function PreviewProfilePage() {
       let soloGames: PortfolioGame[] = [];
       if (quick.res.ok) {
         soloGames = (quick.data as PortfolioProfile).games;
+        prevStatsRef.current = JSON.stringify(
+          (quick.data as PortfolioProfile).stats
+        );
         setProfile(quick.data as PortfolioProfile);
       }
       const fullOk = await syncGroupChunks(soloGames, true);
@@ -276,8 +258,6 @@ export default function PreviewProfilePage() {
             ? {
                 ...prev,
                 groupSyncStatus: "partial",
-                groupSyncNote:
-                  "Still syncing some group games… try again shortly.",
               }
             : prev
         );
@@ -331,6 +311,7 @@ export default function PreviewProfilePage() {
       showClaimBanner={showClaimBanner}
       syncing={isSyncing}
       newGameIds={newGameIds}
+      statsBump={statsBump}
       onRefresh={handleRefresh}
       refreshing={refreshing || syncingGroups}
     />

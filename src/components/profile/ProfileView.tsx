@@ -27,6 +27,7 @@ interface ProfileViewProps {
   loading?: boolean;
   syncing?: boolean;
   newGameIds?: Set<string>;
+  statsBump?: number;
   isPreview?: boolean;
   showClaimBanner?: boolean;
   onRefresh?: () => void;
@@ -38,6 +39,7 @@ export function ProfileView({
   loading,
   syncing = false,
   newGameIds,
+  statsBump = 0,
   isPreview = false,
   showClaimBanner = false,
   onRefresh,
@@ -58,17 +60,26 @@ export function ProfileView({
     setProfile(initialProfile);
   }, [initialProfile]);
 
+  useEffect(() => {
+    if (statsBump > 0) {
+      setStatsFlash(true);
+      const timer = setTimeout(() => setStatsFlash(false), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [statsBump]);
+
   const isRefreshing = refreshing || localRefreshing;
   const isSyncing =
     syncing ||
     profile.groupSyncStatus === "syncing" ||
     profile.groupSyncStatus === "partial";
 
-  const showGroupSyncBanner = isSyncing;
+  const showStats = profile.games.length > 0;
+  const statsLoading = loading && !showStats;
 
   const skeletonCount = useMemo(() => {
     if (!isSyncing || !profile.syncProgress) return 0;
-    const expected = profile.syncProgress.gamesFound;
+    const expected = profile.syncProgress.gamesFoundSoFar;
     const current = profile.games.length;
     return Math.min(8, Math.max(0, expected - current + 2));
   }, [isSyncing, profile.syncProgress, profile.games.length]);
@@ -131,16 +142,10 @@ export function ProfileView({
         </div>
       )}
 
-      {showGroupSyncBanner && (
-        <div className="relative z-10 bg-info/10 border-b border-info/20 px-4 py-2.5 text-center text-sm text-content-2">
-          {profile.groupSyncNote ?? "Syncing group games…"}
-        </div>
-      )}
-
       <MobileStatsStrip
         profile={profile}
-        loading={loading && !isSyncing}
-        syncing={isSyncing}
+        loading={statsLoading}
+        syncing={isSyncing && showStats}
         statsFlash={statsFlash}
         stickyTop={isPreview ? "top-0" : "top-14"}
       />
@@ -152,8 +157,8 @@ export function ProfileView({
           <ProfileSidebar
             profile={profile}
             onShare={handleShareCopied}
-            loading={loading && !isSyncing}
-            syncing={isSyncing}
+            loading={statsLoading}
+            syncing={isSyncing && showStats}
             statsFlash={statsFlash}
             onRefresh={handleRefresh}
             refreshing={isRefreshing}
@@ -171,11 +176,6 @@ export function ProfileView({
                 <h2 className="font-display font-bold text-xl text-content-1">
                   Games
                 </h2>
-                {isSyncing && (
-                  <span className="text-xs text-info animate-pulse">
-                    Syncing
-                  </span>
-                )}
                 <span className="font-mono text-xs text-content-2 bg-surface-subtle px-2 py-1 rounded-full border border-line">
                   {filteredGames.length} visible / {profile.games.length} total
                 </span>
@@ -185,7 +185,7 @@ export function ProfileView({
               </div>
             </div>
 
-            <SyncProgressBar profile={profile} />
+            <SyncProgressBar profile={profile} syncing={isSyncing} />
 
             <GameFilterBar
               sort={sort}

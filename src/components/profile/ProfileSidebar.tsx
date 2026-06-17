@@ -187,16 +187,12 @@ export function ProfileSidebar({
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <p className="text-xs text-content-3">
-          {profile.groupSyncStatus === "syncing" ? (
-            <>Syncing group games…</>
-          ) : profile.lastUpdated ? (
+          {!syncing && profile.lastUpdated ? (
             <>
               Last synced {formatRelativeTime(profile.lastUpdated)}
               {profile.cached && " · cached"}
             </>
-          ) : (
-            <>Syncing group games…</>
-          )}
+          ) : null}
         </p>
         {onRefresh && (
           <Button

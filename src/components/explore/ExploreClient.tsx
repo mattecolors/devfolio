@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { RobloxImage } from "@/components/ui/RobloxImage";
 import type { FeaturedDeveloper } from "@/lib/featured-developers";
 import { formatNumber } from "@/lib/utils";
+import { profilePath } from "@/lib/profile-path";
 
 interface ExploreProfile {
   slug: string;
@@ -180,7 +181,7 @@ export function ExploreClient({ featured }: ExploreClientProps) {
           {profiles.map((p) => (
             <Link
               key={p.slug}
-              href={`/${p.slug}`}
+              href={profilePath(p.slug)}
               className="surface-card surface-card-hover rounded-xl p-5 block"
             >
               <div className="flex items-center gap-3 mb-3">

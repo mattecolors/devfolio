@@ -6,6 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { getAppUrl } from "@/lib/app-url";
+import { profilePath, profilePublicUrl } from "@/lib/profile-path";
 
 export default async function DashboardOverviewPage() {
   const session = await auth();
@@ -34,7 +35,7 @@ export default async function DashboardOverviewPage() {
     user.createdAt
   );
   const appUrl = getAppUrl();
-  const profileUrl = `${appUrl}/${user.slug}`;
+  const profileUrl = profilePublicUrl(user.slug, appUrl);
 
   return (
     <div className="space-y-8">
@@ -83,7 +84,7 @@ export default async function DashboardOverviewPage() {
         <p className="text-sm text-content-2 mb-2">Your profile is live at</p>
         <div className="flex flex-wrap items-center gap-3">
           <code className="text-sm font-mono text-accent">{profileUrl}</code>
-          <Link href={`/${user.slug}`}>
+          <Link href={profilePath(user.slug)}>
             <Button size="sm" variant="ghost" className="border border-line">
               View →
             </Button>

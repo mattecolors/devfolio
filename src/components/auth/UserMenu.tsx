@@ -12,11 +12,7 @@ import {
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-function profilePath(slug?: string, username?: string) {
-  const segment = slug ?? username;
-  return segment ? `/${segment}` : "/dashboard";
-}
+import { profilePath } from "@/lib/profile-path";
 
 function initials(name: string) {
   return name
@@ -38,9 +34,11 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
     ? (user.displayName ?? user.name ?? user.robloxUsername ?? "Account")
     : "";
   const avatarUrl = user?.avatarUrl ?? user?.image ?? null;
-  const profileHref = user
-    ? profilePath(user.slug, user.robloxUsername)
-    : "/dashboard";
+  const profileHref = user?.slug
+    ? profilePath(user.slug)
+    : user?.robloxUsername
+      ? profilePath(user.robloxUsername)
+      : "/dashboard";
 
   useEffect(() => {
     setAvatarError(false);
@@ -68,7 +66,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
 
   const menuItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: profileHref, label: "Your page", icon: ExternalLink },
+    { href: profileHref, label: user.slug ? `@${user.slug}` : "Your page", icon: ExternalLink },
     { href: "/dashboard/customize", label: "Customize", icon: Palette },
     { href: "/dashboard/settings", label: "Settings", icon: Settings },
   ];

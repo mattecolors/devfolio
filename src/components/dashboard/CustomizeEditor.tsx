@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { THEME_PRESETS } from "@/lib/theme";
+import { profilePath } from "@/lib/profile-path";
 import type { LayoutType, CardStyle, FontPair, ProfileTheme } from "@/types";
 import { DEFAULT_THEME } from "@/types";
 
@@ -273,7 +274,7 @@ export function CustomizeEditor({
                 <p className="font-display font-bold text-lg" style={{ color: bgColor === "#f8f8fc" ? "#09090b" : "#fafafa" }}>
                   {displayName}
                 </p>
-                <p className="text-xs opacity-70">devfolio.lol/{slug}</p>
+                <p className="text-xs opacity-70">devfolio.lol/users/{slug}</p>
               </div>
             </div>
             {tagline && (
@@ -304,7 +305,7 @@ export function CustomizeEditor({
           </div>
         </div>
         <Link
-          href={`/${slug}`}
+          href={profilePath(slug)}
           className="text-sm text-accent mt-3 inline-block hover:underline"
         >
           View live profile →

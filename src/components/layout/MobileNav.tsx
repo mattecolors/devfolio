@@ -9,7 +9,7 @@ import { scrollToGetStarted } from "@/components/landing/NavLinks";
 export function MobileNav() {
   const pathname = usePathname();
 
-  if (pathname.startsWith("/preview/") || pathname.match(/^\/[^/]+$/)) {
+  if (pathname.startsWith("/preview/") || pathname.startsWith("/users/")) {
     return null;
   }
 

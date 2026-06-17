@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { isUsernameClaimed } from "@/lib/profile-db";
+import { findPublicUser } from "@/lib/profile-db";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -11,6 +9,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Missing username" }, { status: 400 });
   }
 
-  const claimed = await isUsernameClaimed(username);
-  return NextResponse.json({ claimed, username });
+  const user = await findPublicUser(username);
+
+  return NextResponse.json({
+    claimed: !!user,
+    username,
+    slug: user?.slug ?? null,
+  });
 }

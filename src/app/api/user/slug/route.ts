@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isReservedProfileSlug } from "@/lib/profile-path";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get("slug")?.trim().toLowerCase();
 
-  if (!slug || !/^[a-z0-9_]{3,20}$/.test(slug)) {
+  if (!slug || !/^[a-z0-9_]{3,20}$/.test(slug) || isReservedProfileSlug(slug)) {
     return NextResponse.json({ available: false, error: "Invalid slug" });
   }
 
@@ -38,7 +39,7 @@ export async function PATCH(request: Request) {
   const { slug } = (await request.json()) as { slug?: string };
   const trimmed = slug?.trim().toLowerCase();
 
-  if (!trimmed || !/^[a-z0-9_]{3,20}$/.test(trimmed)) {
+  if (!trimmed || !/^[a-z0-9_]{3,20}$/.test(trimmed) || isReservedProfileSlug(trimmed)) {
     return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
   }
 

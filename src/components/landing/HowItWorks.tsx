@@ -21,7 +21,7 @@ const STEPS = [
     num: "03",
     title: "Share your page",
     description:
-      "Get a clean profile at devfolio.lol/you. Live stats, rich previews on Discord and Twitter.",
+      "Get a clean profile at devfolio.lol/users/you. Live stats, rich previews on Discord and Twitter.",
   },
 ];
 

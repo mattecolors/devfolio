@@ -69,17 +69,32 @@ function buildStats(games: PortfolioGame[], label = "db-profile") {
   return buildPortfolioStats(games, label);
 }
 
-export async function getUserBySlug(slug: string) {
+const publicUserInclude = {
+  games: { where: { isVisible: true }, orderBy: { sortOrder: "asc" as const } },
+  customSections: {
+    where: { isVisible: true },
+    orderBy: { sortOrder: "asc" as const },
+  },
+};
+
+export async function findPublicUser(identifier: string) {
+  const trimmed = identifier.trim();
+  if (!trimmed) return null;
+
   return prisma.user.findFirst({
     where: {
-      slug: { equals: slug, mode: "insensitive" },
       isPublic: true,
+      OR: [
+        { slug: { equals: trimmed, mode: "insensitive" } },
+        { robloxUsername: { equals: trimmed, mode: "insensitive" } },
+      ],
     },
-    include: {
-      games: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } },
-      customSections: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } },
-    },
+    include: publicUserInclude,
   });
+}
+
+export async function getUserBySlug(slug: string) {
+  return findPublicUser(slug);
 }
 
 export async function isUsernameClaimed(username: string): Promise<boolean> {
@@ -96,9 +111,9 @@ export async function isUsernameClaimed(username: string): Promise<boolean> {
 }
 
 export async function buildProfileFromDb(
-  slug: string
+  identifier: string
 ): Promise<PortfolioProfile | null> {
-  const user = await getUserBySlug(slug);
+  const user = await findPublicUser(identifier);
   if (!user) return null;
 
   const theme = parseTheme(user.theme);
@@ -161,13 +176,10 @@ export async function buildProfileFromDb(
 }
 
 export async function recordProfileView(
-  slug: string,
+  identifier: string,
   viewerUserId?: string
 ): Promise<void> {
-  const user = await prisma.user.findFirst({
-    where: { slug: { equals: slug, mode: "insensitive" }, isPublic: true },
-    select: { id: true },
-  });
+  const user = await findPublicUser(identifier);
   if (!user) return;
   if (viewerUserId && viewerUserId === user.id) return;
 

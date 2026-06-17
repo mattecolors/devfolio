@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { THEME_PRESETS } from "@/lib/theme";
+import { profilePath } from "@/lib/profile-path";
 
 interface OnboardingWizardProps {
   displayName: string;
@@ -252,10 +253,12 @@ export function OnboardingWizard({
               </h1>
               <p className="text-content-2 text-sm">
                 Your portfolio is ready at{" "}
-                <span className="font-mono text-accent">devfolio.lol/{slug}</span>
+                <span className="font-mono text-accent">
+                  devfolio.lol{profilePath(slug)}
+                </span>
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <Link href={`/${slug}`}>
+                <Link href={profilePath(slug)}>
                   <Button>View your profile</Button>
                 </Link>
                 <Button

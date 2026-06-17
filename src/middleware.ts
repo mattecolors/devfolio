@@ -12,6 +12,10 @@ const RESERVED = new Set([
   "settings",
   "login",
   "auth",
+  "claim",
+  "privacy",
+  "terms",
+  "users",
 ]);
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboard"];

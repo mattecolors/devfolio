@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { profilePath } from "@/lib/profile-path";
 
 interface PreviewModePillProps {
   username: string;
+  slug?: string;
   inline?: boolean;
 }
 
 export function PreviewModePill({
   username,
+  slug,
   inline = false,
 }: PreviewModePillProps) {
   const pill = (
@@ -18,7 +21,7 @@ export function PreviewModePill({
       <span>Preview mode</span>
       <span className="text-content-3/50">·</span>
       <Link
-        href={`/${username}`}
+        href={slug ? profilePath(slug) : `/preview/${username}`}
         className="text-content-2 hover:text-content-1 transition-colors"
       >
         Share ↗

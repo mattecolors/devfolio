@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getUserByUsername } from "@/lib/roblox";
 import { prisma } from "@/lib/prisma";
+import { getAppUrl } from "@/lib/app-url";
 
 function generateCode(): string {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -29,6 +30,9 @@ function describeError(err: unknown): string {
 }
 
 export async function POST(request: Request) {
+  const host = request.headers.get("host");
+  const origin = request.headers.get("origin");
+
   try {
     const { username } = (await request.json()) as { username?: string };
     const trimmed = username?.trim();
@@ -72,13 +76,21 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     const detail = describeError(err);
-    console.error("[bio/start] Failed to start verification:", err);
+    console.error("[bio/start] Failed to start verification:", {
+      error: err,
+      detail,
+      host,
+      origin,
+      appUrl: process.env.NEXT_PUBLIC_APP_URL ?? getAppUrl(),
+      authUrl: process.env.AUTH_URL,
+      hasAuthSecret: Boolean(process.env.AUTH_SECRET),
+      hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+    });
 
     return NextResponse.json(
       {
         error: "Failed to start verification",
-        detail:
-          process.env.NODE_ENV === "development" ? detail : undefined,
+        detail,
       },
       { status: 500 }
     );

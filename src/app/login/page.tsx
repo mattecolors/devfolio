@@ -1,18 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Footer } from "@/components/landing/Footer";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginPageFallback />}>
+      <LoginPageContent />
+    </Suspense>
+  );
+}
+
+function LoginPageFallback() {
+  return (
+    <div className="min-h-screen bg-surface flex flex-col">
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
+        <p className="text-sm text-content-3">Loading...</p>
+      </div>
+      <Footer />
+    </div>
+  );
+}
+
+function LoginPageContent() {
+  const searchParams = useSearchParams();
   const [mode, setMode] = useState<"oauth" | "bio">("oauth");
   const [username, setUsername] = useState("");
   const [code, setCode] = useState("");
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const authError = searchParams.get("error");
+    if (authError === "AccessDenied") {
+      setError(
+        "Sign-in was denied — usually a database or account setup error. Try bio verification, or try again in a moment."
+      );
+    } else if (authError) {
+      setError(`Sign-in failed (${authError}). Please try again.`);
+    }
+  }, [searchParams]);
 
   const handleRobloxSignIn = () => {
     signIn("roblox", { callbackUrl: "/dashboard" });

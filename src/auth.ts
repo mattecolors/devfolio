@@ -4,6 +4,7 @@ import type { OIDCConfig } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import { getUserByUsername } from "@/lib/roblox";
+import { getAppUrl } from "@/lib/app-url";
 
 interface RobloxProfile {
   sub: string;
@@ -93,6 +94,11 @@ const robloxProvider: OIDCConfig<RobloxProfile> = {
 
 export const authConfig: NextAuthConfig = {
   secret: process.env.AUTH_SECRET,
+  session: {
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60,
+    updateAge: 24 * 60 * 60,
+  },
   providers: [
     robloxProvider,
     Credentials({
@@ -150,7 +156,6 @@ export const authConfig: NextAuthConfig = {
       },
     }),
   ],
-  session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
   },
@@ -160,12 +165,17 @@ export const authConfig: NextAuthConfig = {
         const p = profile as RobloxProfile;
         const username =
           p.preferred_username ?? p.nickname ?? p.name ?? "user";
-        await upsertRobloxUser({
-          robloxId: p.sub,
-          robloxUsername: username,
-          displayName: p.nickname ?? username,
-          avatarUrl: p.picture ?? "",
-        });
+        try {
+          await upsertRobloxUser({
+            robloxId: p.sub,
+            robloxUsername: username,
+            displayName: p.nickname ?? username,
+            avatarUrl: p.picture ?? "",
+          });
+        } catch (err) {
+          console.error("[auth] signIn roblox upsertRobloxUser failed:", err);
+          return false;
+        }
       }
       return true;
     },
@@ -208,6 +218,11 @@ export const authConfig: NextAuthConfig = {
     },
   },
   trustHost: true,
+  debug: process.env.NODE_ENV === "development",
 };
+
+if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
+  process.env.AUTH_URL = getAppUrl();
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);

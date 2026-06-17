@@ -219,6 +219,7 @@ export function ProfileView({
               newGameIds={newGameIds}
               includeGroupGames={includeGroupGames}
               cardStyle={profile.theme.cardStyle}
+              layout={profile.theme.layout}
             />
           </div>
         </div>

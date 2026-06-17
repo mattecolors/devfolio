@@ -2,9 +2,11 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2, Search } from "lucide-react";
-import type { CardStyle, PortfolioGame } from "@/types";
+import type { CardStyle, LayoutType, PortfolioGame } from "@/types";
 import { GameCard } from "@/components/profile/GameCard";
 import { GameCardSkeleton } from "@/components/ui/Skeleton";
+import { layoutGridClass, layoutItemClass } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 interface GameGridProps {
   games: PortfolioGame[];
@@ -14,6 +16,7 @@ interface GameGridProps {
   newGameIds?: Set<string>;
   includeGroupGames: boolean;
   cardStyle?: CardStyle;
+  layout?: LayoutType;
 }
 
 export function GameGrid({
@@ -24,10 +27,13 @@ export function GameGrid({
   newGameIds,
   includeGroupGames,
   cardStyle = "default",
+  layout = "grid",
 }: GameGridProps) {
+  const gridClass = layoutGridClass(layout);
+
   if (loading && games.length === 0) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 auto-rows-fr">
+      <div className={gridClass}>
         {Array.from({ length: 6 }).map((_, i) => (
           <GameCardSkeleton key={i} />
         ))}
@@ -63,14 +69,14 @@ export function GameGrid({
   const skeletons = syncing ? (skeletonCount > 0 ? skeletonCount : 4) : 0;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 auto-rows-fr">
+    <div className={gridClass}>
       <AnimatePresence initial={false}>
         {games.map((game, index) => {
           const isNew = newGameIds?.has(game.universeId);
           return (
             <motion.div
               key={game.universeId}
-              className="h-full"
+              className={cn("h-full", layoutItemClass(layout, index))}
               initial={isNew ? { opacity: 0, y: 12 } : undefined}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -80,7 +86,7 @@ export function GameGrid({
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
-              <GameCard game={game} cardStyle={cardStyle} />
+              <GameCard game={game} cardStyle={cardStyle} layout={layout} />
             </motion.div>
           );
         })}

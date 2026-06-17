@@ -148,4 +148,46 @@ body {
     border-color: var(--text-3);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
   }
+
+  [data-profile-theme][data-font-pair="mono"] .font-display,
+  [data-profile-theme][data-font-pair="mono"] .font-mono,
+  [data-profile-theme][data-font-pair="mono"] .font-sans,
+  [data-profile-theme][data-font-pair="mono"] h1,
+  [data-profile-theme][data-font-pair="mono"] h2,
+  [data-profile-theme][data-font-pair="mono"] h3,
+  [data-profile-theme][data-font-pair="mono"] p,
+  [data-profile-theme][data-font-pair="mono"] span,
+  [data-profile-theme][data-font-pair="mono"] a,
+  [data-profile-theme][data-font-pair="mono"] article {
+    font-family: var(--font-mono), ui-monospace, monospace !important;
+    letter-spacing: -0.01em;
+  }
+
+  [data-profile-theme][data-font-pair="editorial"] .font-display,
+  [data-profile-theme][data-font-pair="editorial"] .font-mono,
+  [data-profile-theme][data-font-pair="editorial"] .font-sans,
+  [data-profile-theme][data-font-pair="editorial"] h1,
+  [data-profile-theme][data-font-pair="editorial"] h2,
+  [data-profile-theme][data-font-pair="editorial"] h3,
+  [data-profile-theme][data-font-pair="editorial"] p,
+  [data-profile-theme][data-font-pair="editorial"] span,
+  [data-profile-theme][data-font-pair="editorial"] a,
+  [data-profile-theme][data-font-pair="editorial"] article {
+    font-family: var(--font-display), system-ui, sans-serif !important;
+    letter-spacing: -0.03em;
+  }
+
+  [data-profile-theme][data-font-pair="clean"] .font-display,
+  [data-profile-theme][data-font-pair="clean"] .font-mono,
+  [data-profile-theme][data-font-pair="clean"] .font-sans,
+  [data-profile-theme][data-font-pair="clean"] h1,
+  [data-profile-theme][data-font-pair="clean"] h2,
+  [data-profile-theme][data-font-pair="clean"] h3,
+  [data-profile-theme][data-font-pair="clean"] p,
+  [data-profile-theme][data-font-pair="clean"] span,
+  [data-profile-theme][data-font-pair="clean"] a,
+  [data-profile-theme][data-font-pair="clean"] article {
+    font-family: var(--font-sans), system-ui, sans-serif !important;
+    letter-spacing: -0.025em;
+  }
 }

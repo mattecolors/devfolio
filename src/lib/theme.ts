@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { AccentPreset, ProfileTheme } from "@/types";
+import type { AccentPreset, LayoutType, ProfileTheme } from "@/types";
 
 export const THEME_PRESETS: Record<
   AccentPreset | "paper",
@@ -43,25 +43,32 @@ export function themeToCssVars(theme: StoredTheme): CSSProperties {
 export function cardStyleClass(style: ProfileTheme["cardStyle"]): string {
   switch (style) {
     case "glass":
-      return "bg-white/5 backdrop-blur-sm border border-white/10";
+      return "bg-white/[0.06] backdrop-blur-md border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]";
     case "outlined":
-      return "bg-transparent border-2 border-[var(--profile-accent)]";
+      return "bg-transparent border-2 border-[var(--profile-accent)] shadow-none";
     case "elevated":
-      return "bg-[var(--profile-card-bg)] border border-[var(--profile-card-border)] shadow-[0_8px_32px_rgba(0,0,0,0.2)]";
+      return "bg-[color-mix(in_srgb,var(--profile-card-bg)_92%,white_8%)] border-0 shadow-[0_14px_44px_rgba(0,0,0,0.5),0_4px_12px_rgba(0,0,0,0.3)]";
     default:
-      return "bg-[var(--profile-card-bg)] border border-[var(--profile-card-border)]";
+      return "bg-[var(--profile-card-bg)] border border-[var(--profile-card-border)] shadow-none";
   }
 }
 
-export function fontPairClass(pair: ProfileTheme["fontPair"]): string {
-  switch (pair) {
-    case "mono":
-      return "font-mono";
-    case "editorial":
-      return "font-display";
-    case "clean":
-      return "font-sans tracking-tight";
+export function layoutGridClass(layout: LayoutType): string {
+  switch (layout) {
+    case "bento":
+      return "grid grid-cols-1 sm:grid-cols-3 gap-4 auto-rows-fr";
+    case "magazine":
+      return "flex flex-col gap-4";
+    case "minimal":
+      return "flex flex-col gap-2";
     default:
-      return "";
+      return "grid grid-cols-1 sm:grid-cols-2 gap-4 auto-rows-fr";
   }
+}
+
+export function layoutItemClass(layout: LayoutType, index: number): string {
+  if (layout !== "bento") return "";
+  if (index === 0) return "sm:col-span-2 sm:row-span-2";
+  if (index === 3) return "sm:col-span-2";
+  return "";
 }

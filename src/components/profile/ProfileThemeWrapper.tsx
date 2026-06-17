@@ -2,11 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { ProfileTheme } from "@/types";
-import {
-  themeToCssVars,
-  fontPairClass,
-  type StoredTheme,
-} from "@/lib/theme";
+import { themeToCssVars, type StoredTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 interface ProfileThemeWrapperProps {
@@ -24,8 +20,10 @@ export function ProfileThemeWrapper({
 
   return (
     <div
+      data-profile-theme=""
+      data-font-pair={theme.fontPair}
       style={vars}
-      className={cn("min-h-screen", fontPairClass(theme.fontPair), className)}
+      className={cn("min-h-screen", className)}
     >
       {children}
     </div>

@@ -125,6 +125,14 @@ export interface PortfolioProfile {
   groupChunksTotal?: number;
   /** New group games from the current chunk only — client merges across chunks. */
   chunkGames?: PortfolioGame[];
+  /** Live sync progress for progressive loading UI */
+  syncProgress?: {
+    membershipsTotal: number;
+    membershipsVerified: number;
+    qualifyingGroupsTotal: number;
+    groupsFetched: number;
+    gamesFound: number;
+  };
   slug?: string;
   isClaimed?: boolean;
 }

@@ -2,21 +2,21 @@ import { NextResponse } from "next/server";
 import {
   ROLE_VERIFICATION_ENABLED,
   shouldIncludeGroupGames,
+  needsOwnerLookup,
 } from "@/lib/group-roles";
 import { fetchGroupGamesThrottled } from "@/lib/group-games-fetch";
+import { fetchJsonWithRetry, sleep } from "@/lib/roblox-http";
 
 export const maxDuration = 60;
 
 async function fetchGroupOwnerId(groupId: number): Promise<number> {
   try {
-    const res = await fetch(`https://groups.roblox.com/v1/groups/${groupId}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) return 0;
-    const data = (await res.json()) as { owner?: { userId?: number } };
+    const { data } = await fetchJsonWithRetry<{
+      owner?: { userId?: number };
+    }>(`https://groups.roblox.com/v1/groups/${groupId}`);
     return data.owner?.userId ?? 0;
-  } catch {
+  } catch (err) {
+    console.error(`[debug] owner lookup failed groupId=${groupId}:`, err);
     return 0;
   }
 }
@@ -92,36 +92,68 @@ export async function GET(req: Request) {
   };
 
   const groupEntries = groupsData.data ?? [];
+  const qualifyingEntries: typeof groupEntries = [];
+  const roleFilterLog: {
+    groupId: number;
+    groupName: string;
+    roleName: string;
+    roleRank: number;
+    groupOwnerId: number;
+    qualifies: boolean;
+    ownerLookupNeeded: boolean;
+  }[] = [];
+
   const ownerIds = new Map<number, number>();
 
-  for (const entry of groupEntries) {
-    if (!ownerIds.has(entry.group.id)) {
-      ownerIds.set(entry.group.id, await fetchGroupOwnerId(entry.group.id));
+  console.log(`[debug] starting role verification for ${groupEntries.length} groups`);
+
+  try {
+    for (const entry of groupEntries) {
+      const groupId = entry.group.id;
+      const groupName = entry.group.name;
+      console.log(`Processing group: ${groupId} ${groupName}`);
+
+      let qualifies = false;
+      let ownerId = 0;
+      const ownerLookupNeeded = needsOwnerLookup(
+        entry.role.name,
+        entry.role.rank
+      );
+
+      try {
+        if (ownerLookupNeeded) {
+          ownerId = ownerIds.get(groupId) ?? (await fetchGroupOwnerId(groupId));
+          ownerIds.set(groupId, ownerId);
+          await sleep(400);
+        }
+
+        qualifies = shouldIncludeGroupGames({
+          userId,
+          groupOwnerId: ownerId,
+          roleName: entry.role.name,
+          roleRank: entry.role.rank,
+        });
+
+        if (qualifies) qualifyingEntries.push(entry);
+      } catch (groupErr) {
+        console.error(`[debug] error on group ${groupId}:`, groupErr);
+      }
+
+      console.log(`Finished group: ${groupId} included: ${qualifies}`);
+
+      roleFilterLog.push({
+        groupId,
+        groupName,
+        roleName: entry.role.name,
+        roleRank: entry.role.rank,
+        groupOwnerId: ownerId,
+        qualifies,
+        ownerLookupNeeded,
+      });
     }
+  } catch (err) {
+    console.error("[debug] role verification loop failed:", err);
   }
-
-  const qualifyingEntries = groupEntries.filter((entry) =>
-    shouldIncludeGroupGames({
-      userId,
-      groupOwnerId: ownerIds.get(entry.group.id) ?? 0,
-      roleName: entry.role.name,
-      roleRank: entry.role.rank,
-    })
-  );
-
-  const roleFilterLog = groupEntries.map((entry) => ({
-    groupId: entry.group.id,
-    groupName: entry.group.name,
-    roleName: entry.role.name,
-    roleRank: entry.role.rank,
-    groupOwnerId: ownerIds.get(entry.group.id) ?? 0,
-    qualifies: shouldIncludeGroupGames({
-      userId,
-      groupOwnerId: ownerIds.get(entry.group.id) ?? 0,
-      roleName: entry.role.name,
-      roleRank: entry.role.rank,
-    }),
-  }));
 
   const seenUniverseIds = new Set(allGames.map((g) => g.id));
   let groupGamesAdded = 0;
@@ -154,7 +186,7 @@ export async function GET(req: Request) {
     userId,
     roleVerificationEnabledInCodebase: ROLE_VERIFICATION_ENABLED,
     throttling: { batchSize: 3, delayMs: 600, retries: "exponential up to 3" },
-    note: "Group fetch uses throttled batches + role verification filter",
+    note: "Group fetch uses throttled batches + per-group role verification",
 
     userSoloGames: {
       totalPagesActuallyFetched: pageCount,
@@ -170,6 +202,7 @@ export async function GET(req: Request) {
       totalGroupsMemberships: groupEntries.length,
       qualifyingGroups: qualifyingEntries.length,
       excludedGroups: groupEntries.length - qualifyingEntries.length,
+      ownerLookupsPerformed: ownerIds.size,
       perGroupLog: roleFilterLog,
     },
 

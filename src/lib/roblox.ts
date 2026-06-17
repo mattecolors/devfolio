@@ -15,6 +15,7 @@ import {
   assessGroupRoleTrust,
   ROLE_VERIFICATION_ENABLED,
   shouldIncludeGroupGames,
+  needsOwnerLookup,
   type RoleTrustAssessment,
 } from "./group-roles";
 import {
@@ -122,24 +123,42 @@ async function loadGroupSourcesFromCache(
   return { sources, missing };
 }
 
-async function resolveGroupOwnerIds(
-  groupIds: number[]
-): Promise<Map<number, number>> {
-  const map = new Map<number, number>();
-  const unique = [...new Set(groupIds)];
+function roleFilterCacheKey(userId: number): string {
+  return `portfolio:role-filter:${userId}`;
+}
 
-  for (let i = 0; i < unique.length; i += 5) {
-    const batch = unique.slice(i, i + 5);
-    const infos = await Promise.all(batch.map((id) => getGroupInfo(id)));
-    batch.forEach((id, idx) => {
-      map.set(id, infos[idx]?.owner?.userId ?? 0);
-    });
-    if (i + 5 < unique.length) {
-      await sleep(300);
-    }
+function syncProgressCacheKey(userId: number): string {
+  return `portfolio:sync-progress:${userId}`;
+}
+
+interface RoleFilterCache {
+  ownerIds: Record<string, number>;
+  qualifyingGroupIds: number[];
+  membershipsTotal: number;
+  membershipsVerified: number;
+  complete: boolean;
+}
+
+interface SyncProgressCache {
+  status: "syncing" | "complete" | "error";
+  membershipsTotal: number;
+  membershipsVerified: number;
+  qualifyingGroupsTotal: number;
+  groupsFetched: number;
+  gamesFound: number;
+  updatedAt: string;
+}
+
+async function fetchGroupOwnerIdDirect(groupId: number): Promise<number> {
+  try {
+    const { data } = await fetchJsonWithRetry<{
+      owner?: { userId?: number };
+    }>(`https://groups.roblox.com/v1/groups/${groupId}`);
+    return data.owner?.userId ?? 0;
+  } catch (err) {
+    console.error(`[roblox] owner lookup failed groupId=${groupId}:`, err);
+    return 0;
   }
-
-  return map;
 }
 
 async function filterQualifyingGroupRoles(
@@ -151,33 +170,64 @@ async function filterQualifyingGroupRoles(
   ownerIds: Map<number, number>;
   excluded: number;
 }> {
-  const ownerIds = await resolveGroupOwnerIds(
-    groupRoles.map((entry) => entry.group.id)
-  );
+  const ownerIds = new Map<number, number>();
   const qualifying: GroupRoleEntry[] = [];
   let excluded = 0;
 
-  for (const entry of groupRoles) {
-    const ownerId = ownerIds.get(entry.group.id) ?? 0;
-    if (
-      shouldIncludeGroupGames({
-        userId,
-        groupOwnerId: ownerId,
-        roleName: entry.role.name,
-        roleRank: entry.role.rank,
-      })
-    ) {
-      qualifying.push(entry);
-    } else {
-      excluded++;
-      debugLog(debugUsername, "group excluded by role filter", {
-        groupId: entry.group.id,
-        groupName: entry.group.name,
-        role: entry.role.name,
-        rank: entry.role.rank,
-        ownerId,
-      });
+  console.log(
+    `[roblox] starting role verification for ${groupRoles.length} groups, userId=${userId}`
+  );
+
+  try {
+    for (const entry of groupRoles) {
+      const groupId = entry.group.id;
+      const groupName = entry.group.name;
+      console.log(`Processing group: ${groupId} ${groupName}`);
+
+      let wasIncluded = false;
+      try {
+        let ownerId = 0;
+
+        if (needsOwnerLookup(entry.role.name, entry.role.rank)) {
+          ownerId = ownerIds.get(groupId) ?? (await fetchGroupOwnerIdDirect(groupId));
+          ownerIds.set(groupId, ownerId);
+          await sleep(400);
+        }
+
+        wasIncluded = shouldIncludeGroupGames({
+          userId,
+          groupOwnerId: ownerId,
+          roleName: entry.role.name,
+          roleRank: entry.role.rank,
+        });
+
+        if (wasIncluded) {
+          qualifying.push(entry);
+        } else {
+          excluded++;
+          debugLog(debugUsername, "group excluded by role filter", {
+            groupId,
+            groupName,
+            role: entry.role.name,
+            rank: entry.role.rank,
+            ownerId,
+          });
+        }
+      } catch (groupErr) {
+        excluded++;
+        console.error(
+          `[roblox] role verification error groupId=${groupId} (${groupName}):`,
+          groupErr
+        );
+      }
+
+      console.log(`Finished group: ${groupId} included: ${wasIncluded}`);
     }
+  } catch (err) {
+    console.error(
+      `[roblox] role verification loop failed userId=${userId}:`,
+      err
+    );
   }
 
   console.log(
@@ -185,6 +235,98 @@ async function filterQualifyingGroupRoles(
   );
 
   return { qualifying, ownerIds, excluded };
+}
+
+async function getRoleFilterState(
+  userId: number,
+  groupRoles: GroupRoleEntry[],
+  pipeline?: PipelineOptions,
+  debugUsername?: string
+): Promise<{
+  qualifying: GroupRoleEntry[];
+  ownerIds: Map<number, number>;
+  membershipsTotal: number;
+}> {
+  if (!ROLE_VERIFICATION_ENABLED || groupRoles.length === 0) {
+    return {
+      qualifying: groupRoles,
+      ownerIds: new Map(),
+      membershipsTotal: groupRoles.length,
+    };
+  }
+
+  const cacheKey = roleFilterCacheKey(userId);
+  const bustCache = pipeline?.skipCache;
+  const chunkIndex = pipeline?.groupChunkIndex;
+
+  if (chunkIndex === 0 && bustCache) {
+    await cacheDelete(cacheKey);
+  }
+
+  if (chunkIndex !== undefined && chunkIndex > 0 && !bustCache) {
+    const cached = await cacheGet<RoleFilterCache>(cacheKey);
+    if (cached?.complete) {
+      const ownerIds = new Map(
+        Object.entries(cached.ownerIds).map(([k, v]) => [Number(k), v])
+      );
+      const qualSet = new Set(cached.qualifyingGroupIds);
+      return {
+        qualifying: groupRoles.filter((e) => qualSet.has(e.group.id)),
+        ownerIds,
+        membershipsTotal: cached.membershipsTotal,
+      };
+    }
+  }
+
+  const existing = await cacheGet<RoleFilterCache>(cacheKey);
+  if (existing?.complete && !bustCache) {
+    const ownerIds = new Map(
+      Object.entries(existing.ownerIds).map(([k, v]) => [Number(k), v])
+    );
+    const qualSet = new Set(existing.qualifyingGroupIds);
+    return {
+      qualifying: groupRoles.filter((e) => qualSet.has(e.group.id)),
+      ownerIds,
+      membershipsTotal: existing.membershipsTotal,
+    };
+  }
+
+  const filtered = await filterQualifyingGroupRoles(
+    userId,
+    groupRoles,
+    debugUsername
+  );
+
+  await cacheSet(
+    cacheKey,
+    {
+      ownerIds: Object.fromEntries(filtered.ownerIds),
+      qualifyingGroupIds: filtered.qualifying.map((e) => e.group.id),
+      membershipsTotal: groupRoles.length,
+      membershipsVerified: groupRoles.length,
+      complete: true,
+    } satisfies RoleFilterCache,
+    GROUP_GAMES_CACHE_TTL
+  );
+
+  return {
+    qualifying: filtered.qualifying,
+    ownerIds: filtered.ownerIds,
+    membershipsTotal: groupRoles.length,
+  };
+}
+
+async function updateSyncProgress(
+  userId: number,
+  progress: SyncProgressCache
+): Promise<void> {
+  await cacheSet(syncProgressCacheKey(userId), progress, GROUP_GAMES_CACHE_TTL);
+}
+
+export async function getSyncProgress(
+  userId: number
+): Promise<SyncProgressCache | null> {
+  return cacheGet<SyncProgressCache>(syncProgressCacheKey(userId));
 }
 
 interface RobloxFetchOptions {
@@ -201,6 +343,7 @@ interface GameSourcesResult {
     next: number | null;
     isComplete: boolean;
   };
+  syncProgress?: SyncProgressCache;
 }
 
 interface GameSource {
@@ -546,15 +689,18 @@ async function getAllGameSources(
 
   let rolesToFetch = groupRoles;
   let groupOwnerIds = new Map<number, number>();
+  let membershipsTotal = groupRoles.length;
 
-  if (ROLE_VERIFICATION_ENABLED && !pipeline?.soloOnly && groupRoles.length > 0) {
-    const filtered = await filterQualifyingGroupRoles(
+  if (!pipeline?.soloOnly && groupRoles.length > 0) {
+    const filtered = await getRoleFilterState(
       userId,
       groupRoles,
+      pipeline,
       debugUsername
     );
     rolesToFetch = filtered.qualifying;
     groupOwnerIds = filtered.ownerIds;
+    membershipsTotal = filtered.membershipsTotal;
   }
 
   const mergeContext = { userId, ownerIds: groupOwnerIds };
@@ -621,6 +767,22 @@ async function getAllGameSources(
         `chunk ok=${chunkSucceeded} fail=${chunkFailed}, complete=${isComplete}`
     );
 
+    const groupsFetched = Math.min(
+      (chunkIndex + 1) * groupsPerChunk,
+      totalGroups
+    );
+
+    const syncProgress: SyncProgressCache = {
+      status: isComplete ? "complete" : "syncing",
+      membershipsTotal,
+      membershipsVerified: membershipsTotal,
+      qualifyingGroupsTotal: totalGroups,
+      groupsFetched,
+      gamesFound: isComplete ? fullSources.length : sources.length + chunkSources.length,
+      updatedAt: new Date().toISOString(),
+    };
+    await updateSyncProgress(userId, syncProgress);
+
     return {
       sources: isComplete ? fullSources : sources,
       chunkSources,
@@ -635,6 +797,7 @@ async function getAllGameSources(
         next: isComplete ? null : chunkIndex + 1,
         isComplete,
       },
+      syncProgress,
     };
   }
 
@@ -1112,7 +1275,7 @@ async function fetchFreshProfile(
   const countKey = `portfolio:gamecount:${username.toLowerCase()}`;
   const prevCount = await cacheGet<number>(countKey);
 
-  const [avatarUrl, { sources, chunkSources, groupFetch, groupChunk }] =
+  const [avatarUrl, { sources, chunkSources, groupFetch, groupChunk, syncProgress }] =
     await Promise.all([
       getUserAvatar(user.id),
       getAllGameSources(user.id, pipeline),
@@ -1170,6 +1333,15 @@ async function fetchFreshProfile(
     portfolioGames = await buildPortfolioGames(sources, user.id, pipeline);
   }
 
+  if (isCompleteSync && syncProgress) {
+    await updateSyncProgress(user.id, {
+      ...syncProgress,
+      status: "complete",
+      gamesFound: portfolioGames.length,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
   const groupSyncStatus = options?.soloOnly
     ? "syncing"
     : isChunkedSync
@@ -1179,12 +1351,14 @@ async function fetchFreshProfile(
         : "complete";
 
   const groupSyncNote = options?.soloOnly
-    ? "Syncing group games… (this can take up to 15 seconds for accounts with many groups)"
-    : isChunkedSync && groupChunk
-      ? `Syncing group games… (batch ${groupChunk.index + 1} of ${groupChunk.total})`
-      : groupFetch.failed > 0
-        ? `Still syncing some group games… (${groupFetch.succeeded}/${groupFetch.total} groups loaded)`
-        : undefined;
+    ? "Syncing group games…"
+    : isChunkedSync && syncProgress
+      ? `Syncing… ${syncProgress.groupsFetched}/${syncProgress.qualifyingGroupsTotal} groups loaded · ${syncProgress.membershipsVerified}/${syncProgress.membershipsTotal} checked`
+      : isChunkedSync && groupChunk
+        ? `Syncing group games… (batch ${groupChunk.index + 1} of ${groupChunk.total})`
+        : groupFetch.failed > 0
+          ? `Still syncing some group games… (${groupFetch.succeeded}/${groupFetch.total} groups loaded)`
+          : undefined;
 
   console.log(
     "FINAL GAME COUNT:",
@@ -1228,6 +1402,15 @@ async function fetchFreshProfile(
     groupChunkNext: groupChunk?.next ?? null,
     groupChunksTotal: groupChunk?.total,
     chunkGames,
+    syncProgress: syncProgress
+      ? {
+          membershipsTotal: syncProgress.membershipsTotal,
+          membershipsVerified: syncProgress.membershipsVerified,
+          qualifyingGroupsTotal: syncProgress.qualifyingGroupsTotal,
+          groupsFetched: syncProgress.groupsFetched,
+          gamesFound: syncProgress.gamesFound,
+        }
+      : undefined,
   };
 }
 
@@ -1245,6 +1428,8 @@ export async function invalidateUserGameCache(
   await cacheDelete(`games:user:v6:${userId}`);
   await cacheDelete(`games:user:v5:${userId}`);
   await cacheDelete(`groups:roles:${userId}`);
+  await cacheDelete(roleFilterCacheKey(userId));
+  await cacheDelete(syncProgressCacheKey(userId));
 
   if (username) {
     const slug = username.toLowerCase();

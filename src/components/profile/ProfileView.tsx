@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import type { PortfolioProfile } from "@/types";
 import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { GameGrid } from "@/components/profile/GameGrid";
@@ -12,6 +12,7 @@ import { ProfileThemeWrapper } from "@/components/profile/ProfileThemeWrapper";
 import { ProfileBackButton } from "@/components/profile/ProfileBackButton";
 import { Watermark } from "@/components/profile/Watermark";
 import { ShareButton } from "@/components/profile/ShareButton";
+import { SyncProgressBar } from "@/components/profile/SyncProgressBar";
 import { Toast } from "@/components/ui/Toast";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import {
@@ -24,6 +25,8 @@ import { formatRelativeTime } from "@/lib/utils";
 interface ProfileViewProps {
   profile: PortfolioProfile;
   loading?: boolean;
+  syncing?: boolean;
+  newGameIds?: Set<string>;
   isPreview?: boolean;
   showClaimBanner?: boolean;
   onRefresh?: () => void;
@@ -33,6 +36,8 @@ interface ProfileViewProps {
 export function ProfileView({
   profile: initialProfile,
   loading,
+  syncing = false,
+  newGameIds,
   isPreview = false,
   showClaimBanner = false,
   onRefresh,
@@ -49,11 +54,24 @@ export function ProfileView({
   const [statsFlash, setStatsFlash] = useState(false);
   const [localRefreshing, setLocalRefreshing] = useState(false);
 
-  const isRefreshing = refreshing || localRefreshing;
+  useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
 
-  const showGroupSyncBanner =
-    initialProfile.groupSyncStatus === "syncing" ||
-    initialProfile.groupSyncStatus === "partial";
+  const isRefreshing = refreshing || localRefreshing;
+  const isSyncing =
+    syncing ||
+    profile.groupSyncStatus === "syncing" ||
+    profile.groupSyncStatus === "partial";
+
+  const showGroupSyncBanner = isSyncing;
+
+  const skeletonCount = useMemo(() => {
+    if (!isSyncing || !profile.syncProgress) return 0;
+    const expected = profile.syncProgress.gamesFound;
+    const current = profile.games.length;
+    return Math.min(8, Math.max(0, expected - current + 2));
+  }, [isSyncing, profile.syncProgress, profile.games.length]);
 
   const handleShareCopied = useCallback(() => setToastVisible(true), []);
 
@@ -115,14 +133,14 @@ export function ProfileView({
 
       {showGroupSyncBanner && (
         <div className="relative z-10 bg-info/10 border-b border-info/20 px-4 py-2.5 text-center text-sm text-content-2">
-          {initialProfile.groupSyncNote ??
-            "Syncing group games… (this can take up to 15 seconds for accounts with many groups)"}
+          {profile.groupSyncNote ?? "Syncing group games…"}
         </div>
       )}
 
       <MobileStatsStrip
         profile={profile}
-        loading={loading || isRefreshing}
+        loading={loading && !isSyncing}
+        syncing={isSyncing}
         statsFlash={statsFlash}
         stickyTop={isPreview ? "top-0" : "top-14"}
       />
@@ -134,7 +152,8 @@ export function ProfileView({
           <ProfileSidebar
             profile={profile}
             onShare={handleShareCopied}
-            loading={loading || isRefreshing}
+            loading={loading && !isSyncing}
+            syncing={isSyncing}
             statsFlash={statsFlash}
             onRefresh={handleRefresh}
             refreshing={isRefreshing}
@@ -152,20 +171,9 @@ export function ProfileView({
                 <h2 className="font-display font-bold text-xl text-content-1">
                   Games
                 </h2>
-                {(loading || isRefreshing) && (
+                {isSyncing && (
                   <span className="text-xs text-info animate-pulse">
-                    Fetching games
-                    <span className="inline-flex w-4 justify-start">
-                      <span className="animate-bounce [animation-delay:0ms]">
-                        .
-                      </span>
-                      <span className="animate-bounce [animation-delay:150ms]">
-                        .
-                      </span>
-                      <span className="animate-bounce [animation-delay:300ms]">
-                        .
-                      </span>
-                    </span>
+                    Syncing
                   </span>
                 )}
                 <span className="font-mono text-xs text-content-2 bg-surface-subtle px-2 py-1 rounded-full border border-line">
@@ -176,6 +184,8 @@ export function ProfileView({
                 <ShareButton onCopied={handleShareCopied} />
               </div>
             </div>
+
+            <SyncProgressBar profile={profile} />
 
             <GameFilterBar
               sort={sort}
@@ -190,7 +200,10 @@ export function ProfileView({
 
             <GameGrid
               games={filteredGames}
-              loading={loading || isRefreshing}
+              loading={loading && profile.games.length === 0}
+              syncing={isSyncing}
+              skeletonCount={skeletonCount}
+              newGameIds={newGameIds}
               includeGroupGames={includeGroupGames}
               cardStyle={profile.theme.cardStyle}
             />

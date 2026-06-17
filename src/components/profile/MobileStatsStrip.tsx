@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/utils";
 interface MobileStatsStripProps {
   profile: PortfolioProfile;
   loading?: boolean;
+  syncing?: boolean;
   statsFlash?: boolean;
   stickyTop?: string;
 }
@@ -15,6 +16,7 @@ interface MobileStatsStripProps {
 export function MobileStatsStrip({
   profile,
   loading = false,
+  syncing = false,
   statsFlash = false,
   stickyTop = "top-0",
 }: MobileStatsStripProps) {
@@ -65,6 +67,7 @@ export function MobileStatsStrip({
               formatter={item.format}
               loading={loading}
               flash={statsFlash}
+              live={syncing}
               className="font-mono text-sm font-semibold text-content-1"
             />
             {!loading && item.suffix && (

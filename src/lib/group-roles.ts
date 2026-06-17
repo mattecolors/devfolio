@@ -88,6 +88,18 @@ export function shouldIncludeGroupGames(input: {
   return false;
 }
 
+/** Whether we need a groups/{id} owner lookup for this membership. */
+export function needsOwnerLookup(roleName: string, roleRank: number): boolean {
+  if (!ROLE_VERIFICATION_ENABLED) return false;
+  if (roleRank <= 5) return false;
+  if (roleRank >= 200) {
+    const lower = roleName.toLowerCase().trim();
+    return NON_DEV_ROLE_TERMS.some((term) => lower.includes(term));
+  }
+  // Rank 6–199 can only qualify via ownership
+  return true;
+}
+
 export function assessGroupRoleTrust(input: {
   roleName: string;
   roleRank: number;

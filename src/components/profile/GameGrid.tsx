@@ -9,6 +9,9 @@ import { GameCardSkeleton } from "@/components/ui/Skeleton";
 interface GameGridProps {
   games: PortfolioGame[];
   loading?: boolean;
+  syncing?: boolean;
+  skeletonCount?: number;
+  newGameIds?: Set<string>;
   includeGroupGames: boolean;
   cardStyle?: CardStyle;
 }
@@ -16,10 +19,13 @@ interface GameGridProps {
 export function GameGrid({
   games,
   loading,
+  syncing = false,
+  skeletonCount = 0,
+  newGameIds,
   includeGroupGames,
   cardStyle = "default",
 }: GameGridProps) {
-  if (loading) {
+  if (loading && games.length === 0) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -29,7 +35,7 @@ export function GameGrid({
     );
   }
 
-  if (games.length === 0) {
+  if (games.length === 0 && !syncing) {
     return (
       <div className="surface-card rounded-xl p-12 text-center">
         <Gamepad2
@@ -54,12 +60,41 @@ export function GameGrid({
     );
   }
 
+  const skeletons = syncing ? (skeletonCount > 0 ? skeletonCount : 4) : 0;
+
   return (
     <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <AnimatePresence mode="popLayout">
-        {games.map((game) => (
-          <GameCard key={game.universeId} game={game} cardStyle={cardStyle} />
-        ))}
+        {games.map((game, index) => {
+          const isNew = newGameIds?.has(game.universeId);
+          return (
+            <motion.div
+              key={game.universeId}
+              layout
+              initial={isNew ? { opacity: 0, y: 16 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{
+                duration: 0.35,
+                delay: isNew ? (index % 8) * 0.05 : 0,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              <GameCard game={game} cardStyle={cardStyle} />
+            </motion.div>
+          );
+        })}
+        {syncing &&
+          Array.from({ length: skeletons }).map((_, i) => (
+            <motion.div
+              key={`skel-${i}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <GameCardSkeleton />
+            </motion.div>
+          ))}
       </AnimatePresence>
     </motion.div>
   );

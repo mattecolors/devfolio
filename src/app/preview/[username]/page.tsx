@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import type { PortfolioGame, PortfolioProfile } from "@/types";
 import { ProfileView } from "@/components/profile/ProfileView";
@@ -52,6 +52,9 @@ async function fetchProfileApi(
   return { res, data };
 }
 
+const CHUNK_MAX_RETRIES = 3;
+const POLL_INTERVAL_MS = 1500;
+
 export default function PreviewProfilePage() {
   const params = useParams();
   const username = params.username as string;
@@ -59,6 +62,7 @@ export default function PreviewProfilePage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [syncingGroups, setSyncingGroups] = useState(false);
+  const [newGameIds, setNewGameIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [errorVariant, setErrorVariant] = useState<ErrorVariant>("not_found");
   const [isClaimed, setIsClaimed] = useState(false);
@@ -79,6 +83,8 @@ export default function PreviewProfilePage() {
       let guard = 0;
       const maxChunks = 30;
       let mergedGames = baselineGames;
+      const chunkRetries = new Map<number, number>();
+      const prevIds = new Set(baselineGames.map((g) => g.universeId));
 
       while (guard < maxChunks) {
         guard++;
@@ -95,16 +101,28 @@ export default function PreviewProfilePage() {
         }
 
         if (!res.ok) {
-          if (chunk > 0) {
-            await new Promise((r) => setTimeout(r, 2000));
+          const attempts = (chunkRetries.get(chunk) ?? 0) + 1;
+          chunkRetries.set(chunk, attempts);
+          if (attempts < CHUNK_MAX_RETRIES) {
+            await new Promise((r) => setTimeout(r, 2000 * attempts));
             continue;
           }
+          console.error(
+            `[preview] chunk ${chunk} failed after ${attempts} attempts:`,
+            res.status
+          );
           return false;
         }
 
+        chunkRetries.delete(chunk);
+
         const chunkData = data as PortfolioProfile;
+        const addedIds = new Set<string>();
 
         if (chunkData.chunkGames?.length) {
+          for (const g of chunkData.chunkGames) {
+            if (!prevIds.has(g.universeId)) addedIds.add(g.universeId);
+          }
           mergedGames = mergePortfolioGames(mergedGames, chunkData.chunkGames);
         }
 
@@ -115,6 +133,9 @@ export default function PreviewProfilePage() {
           mergedGames = chunkData.games;
         }
 
+        for (const g of mergedGames) prevIds.add(g.universeId);
+        if (addedIds.size > 0) setNewGameIds(addedIds);
+
         setProfile(withMergedGames(chunkData, mergedGames));
 
         if (
@@ -122,6 +143,7 @@ export default function PreviewProfilePage() {
           chunkData.groupChunkNext === null ||
           chunkData.groupChunkNext === undefined
         ) {
+          setNewGameIds(new Set());
           return true;
         }
 
@@ -140,6 +162,7 @@ export default function PreviewProfilePage() {
     if (!username) return;
 
     let cancelled = false;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
 
     void (async () => {
       setError("");
@@ -164,12 +187,41 @@ export default function PreviewProfilePage() {
           return;
         }
 
-        setProfile(data as PortfolioProfile);
+        const quickProfile = data as PortfolioProfile;
+        setProfile(quickProfile);
         setLoading(false);
         setSyncingGroups(true);
         void loadClaimed();
 
-        const soloGames = (data as PortfolioProfile).games;
+        pollTimer = setInterval(async () => {
+          try {
+            const statusRes = await fetch(
+              `/api/sync-status/${encodeURIComponent(username)}`,
+              { cache: "no-store" }
+            );
+            if (!statusRes.ok || cancelled) return;
+            const status = await statusRes.json();
+            if (status.status === "complete") return;
+            setProfile((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    syncProgress: {
+                      membershipsTotal: status.membershipsTotal,
+                      membershipsVerified: status.membershipsVerified,
+                      qualifyingGroupsTotal: status.qualifyingGroupsTotal,
+                      groupsFetched: status.groupsFetched,
+                      gamesFound: status.gamesFound,
+                    },
+                  }
+                : prev
+            );
+          } catch {
+            // ignore poll errors
+          }
+        }, POLL_INTERVAL_MS);
+
+        const soloGames = quickProfile.games;
         const fullOk = await syncGroupChunks(soloGames, false);
         if (!cancelled && !fullOk) {
           setProfile((prev) =>
@@ -190,12 +242,16 @@ export default function PreviewProfilePage() {
           setLoading(false);
         }
       } finally {
-        if (!cancelled) setSyncingGroups(false);
+        if (!cancelled) {
+          setSyncingGroups(false);
+          if (pollTimer) clearInterval(pollTimer);
+        }
       }
     })();
 
     return () => {
       cancelled = true;
+      if (pollTimer) clearInterval(pollTimer);
     };
   }, [username, syncGroupChunks, loadClaimed]);
 
@@ -263,16 +319,20 @@ export default function PreviewProfilePage() {
   }
 
   const showClaimBanner = !isClaimed && !isFeaturedExample(username);
+  const isSyncing =
+    syncingGroups ||
+    profile.groupSyncStatus === "syncing" ||
+    profile.groupSyncStatus === "partial";
 
   return (
     <ProfileView
-      key={`${username}-${profile.lastUpdated}-${profile.games.length}-${profile.groupSyncStatus}`}
       profile={profile}
       isPreview
       showClaimBanner={showClaimBanner}
-      loading={refreshing || syncingGroups}
-      refreshing={refreshing || syncingGroups}
+      syncing={isSyncing}
+      newGameIds={newGameIds}
       onRefresh={handleRefresh}
+      refreshing={refreshing || syncingGroups}
     />
   );
 }

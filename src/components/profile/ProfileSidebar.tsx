@@ -19,6 +19,7 @@ interface ProfileSidebarProps {
   profile: PortfolioProfile;
   onShare: () => void;
   loading?: boolean;
+  syncing?: boolean;
   statsFlash?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -47,6 +48,7 @@ export function ProfileSidebar({
   profile,
   onShare,
   loading = false,
+  syncing = false,
   statsFlash = false,
   onRefresh,
   refreshing = false,
@@ -134,6 +136,7 @@ export function ProfileSidebar({
                     value={stat.value}
                     formatter={stat.format}
                     flash={statsFlash}
+                    live={syncing}
                     className="font-mono text-[36px] font-semibold text-content-1 leading-none tracking-tight"
                   />
                 )}

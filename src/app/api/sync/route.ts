@@ -6,11 +6,15 @@ import { triggerPendingVerifications } from "@/lib/game-verification";
 
 export const maxDuration = 60;
 
-export async function POST() {
+/** POST — normal sync (10 min cooldown). GET ?force=true&_t=... — debug bypass. */
+export async function GET(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const url = new URL(request.url);
+  const force = url.searchParams.get("force") === "true" || url.searchParams.has("_t");
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -24,10 +28,51 @@ export async function POST() {
     const result = await syncGamesFromRoblox(
       user.id,
       user.robloxId,
-      user.robloxUsername
+      user.robloxUsername,
+      { force }
+    );
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === "RATE_LIMITED") {
+      return NextResponse.json(
+        { error: "Sync available once every 10 minutes. Use ?force=true to bypass." },
+        { status: 429 }
+      );
+    }
+    return NextResponse.json({ error: "Sync failed" }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+  });
+
+  if (!user) {
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
+  }
+
+  const url = new URL(request.url);
+  const force = url.searchParams.get("force") === "true" || url.searchParams.has("_t");
+
+  try {
+    const result = await syncGamesFromRoblox(
+      user.id,
+      user.robloxId,
+      user.robloxUsername,
+      { force }
     );
     void triggerPendingVerifications(user.id);
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
+    });
   } catch (err) {
     if (err instanceof Error && err.message === "RATE_LIMITED") {
       return NextResponse.json(

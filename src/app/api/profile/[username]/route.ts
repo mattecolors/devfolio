@@ -12,7 +12,12 @@ export async function GET(
   { params }: { params: Promise<{ username: string }> }
 ) {
   const { username } = await params;
-  const refresh = new URL(request.url).searchParams.get("refresh") === "true";
+  const url = new URL(request.url);
+  const refresh = url.searchParams.get("refresh") === "true";
+  const nocache =
+    refresh ||
+    url.searchParams.get("nocache") === "true" ||
+    url.searchParams.has("_t");
 
   if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return NextResponse.json(
@@ -22,7 +27,7 @@ export async function GET(
   }
 
   try {
-    if (refresh) {
+    if (nocache) {
       const user = await getUserByUsername(username);
       if (user) {
         await invalidateUserGameCache(user.id, username);
@@ -30,7 +35,7 @@ export async function GET(
     }
 
     const profile = await buildPortfolioProfile(username, undefined, {
-      skipCache: refresh,
+      skipCache: nocache,
     });
 
     if (!profile) {
@@ -42,12 +47,20 @@ export async function GET(
     }
 
     console.log(
-      `[api/profile] ${username}: ${profile.games.length} games, cached=${profile.cached}`
+      `[api/profile] ${username}: ${profile.games.length} games, cached=${profile.cached}, nocache=${nocache}`
+    );
+    console.log(
+      "FINAL GAME COUNT:",
+      profile.games.length,
+      "FINAL VISIT SUM:",
+      profile.games.reduce((sum, g) => sum + Number(g.visits), 0)
     );
 
     return NextResponse.json(profile, {
       headers: {
-        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
+        "Cache-Control": nocache
+          ? "no-store, no-cache, must-revalidate"
+          : "public, s-maxage=1800, stale-while-revalidate=3600",
       },
     });
   } catch (error) {

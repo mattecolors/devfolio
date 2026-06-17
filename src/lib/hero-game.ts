@@ -2,26 +2,37 @@ import { unstable_noStore as noStore } from "next/cache";
 import { formatNumber, getLikeRatio } from "@/lib/utils";
 import { mapGenre } from "@/lib/genres";
 
-const CACHE = { next: { revalidate: 300 } } as const;
+const NO_STORE = { cache: "no-store" as const };
 const MIN_VISITS = 100_000;
 
+/**
+ * Verified universe IDs (resolved from place IDs via Roblox place→universe API).
+ * Old list mistakenly used place IDs as universe IDs.
+ */
 export const HERO_GAME_UNIVERSE_IDS = [
-  223085614, // Adopt Me
-  2753915549, // Blox Fruits
-  4924922222, // Brookhaven
-  6284583030, // Pet Simulator X
-  142823291, // Murder Mystery 2
-  1060560960, // Tower of Hell
-  245662005, // Jailbreak (universe ID — place ID is 606849621)
-  286090429, // Arsenal
-  189928397, // Natural Disaster Survival
-  379873050, // MeepCity
-  735030788, // Royale High
-  4924712276, // Piggy
-  192800, // Work at a Pizza Place
+  383310974, // Adopt Me (place 920587237)
+  994732206, // Blox Fruits (place 2753915549)
+  1686885941, // Brookhaven (place 4924922222)
+  2316994223, // Pet Simulator X (place 6284583030)
+  66654135, // Murder Mystery 2 (place 142823291)
+  703124385, // Tower of Hell (place 1962086868)
+  111958650, // Arsenal (place 286090429)
+  65241, // Natural Disaster Survival (place 189707)
+  140239261, // MeepCity (place 370731277)
+  321778215, // Royale High (place 735030788)
+  1516533665, // Piggy (place 4623386862)
+  47545, // Work at a Pizza Place (place 192800)
 ] as const;
 
-const ALLOWED_IDS = new Set<number>(HERO_GAME_UNIVERSE_IDS);
+/** Badimo Jailbreak — universe 245662005, place 606849621 (NOT a universe ID). */
+const JAILBREAK_UNIVERSE_ID = 245662005;
+const JAILBREAK_PLACE_ID = 606849621;
+const JAILBREAK_CREATOR = "Badimo";
+
+const ALLOWED_IDS = new Set<number>([
+  ...HERO_GAME_UNIVERSE_IDS,
+  JAILBREAK_UNIVERSE_ID,
+]);
 
 export interface HeroGameData {
   universeId: number;
@@ -44,6 +55,7 @@ interface GameApiEntry {
   visits?: number;
   playing?: number;
   genre?: string;
+  creator?: { name?: string; type?: string };
 }
 
 interface ThumbnailEntry {
@@ -61,6 +73,26 @@ function shuffleIds(ids: readonly number[]): number[] {
   return copy;
 }
 
+/** Skip fan replicas; Badimo Jailbreak is allowed with normalized title. */
+function isReplicaGame(game: GameApiEntry): boolean {
+  const name = game.name.toLowerCase();
+  if (name.includes("replays") || name.includes("replica") || name.includes("fan")) {
+    const creator = game.creator?.name ?? "";
+    return !creator.includes(JAILBREAK_CREATOR);
+  }
+  return false;
+}
+
+function normalizeHeroTitle(game: GameApiEntry): string {
+  if (
+    game.id === JAILBREAK_UNIVERSE_ID &&
+    game.rootPlaceId === JAILBREAK_PLACE_ID
+  ) {
+    return "Jailbreak";
+  }
+  return game.name;
+}
+
 async function fetchGameDetails(
   universeId: number
 ): Promise<GameApiEntry | null> {
@@ -69,12 +101,16 @@ async function fetchGameDetails(
   try {
     const res = await fetch(
       `https://games.roblox.com/v1/games?universeIds=${universeId}`,
-      { headers: { Accept: "application/json" }, ...CACHE }
+      { headers: { Accept: "application/json" }, ...NO_STORE }
     );
     if (!res.ok) return null;
     const json = (await res.json()) as { data?: GameApiEntry[] };
     const game = json.data?.[0];
     if (!game || game.id !== universeId) return null;
+    if (isReplicaGame(game)) {
+      console.log(`[hero-game] skipping replica: ${game.name} (${universeId})`);
+      return null;
+    }
     return game;
   } catch {
     return null;
@@ -91,7 +127,7 @@ async function fetchGameVotes(
   try {
     const res = await fetch(
       `https://games.roblox.com/v1/games/${universeId}/votes`,
-      { headers: { Accept: "application/json" }, ...CACHE }
+      { headers: { Accept: "application/json" }, ...NO_STORE }
     );
     if (!res.ok) return { upVotes: 0, downVotes: 0 };
     return (await res.json()) as { upVotes: number; downVotes: number };
@@ -110,7 +146,7 @@ async function fetchGameThumbnail(
   try {
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
-      ...CACHE,
+      ...NO_STORE,
     });
     const json = (await res.json()) as { data?: ThumbnailEntry[] };
     console.log(
@@ -144,9 +180,6 @@ async function fetchGameThumbnail(
     return null;
   }
 }
-
-const JAILBREAK_UNIVERSE_ID = 245662005;
-const JAILBREAK_PLACE_ID = 606849621;
 
 const FALLBACK_GAME: HeroGameData = {
   universeId: JAILBREAK_UNIVERSE_ID,
@@ -182,7 +215,7 @@ async function buildHeroGame(universeId: number): Promise<HeroGameData | null> {
   return {
     universeId: game.id,
     rootPlaceId: game.rootPlaceId,
-    title: game.name,
+    title: normalizeHeroTitle(game),
     thumbnailUrl,
     visits,
     playing: game.playing ?? 0,

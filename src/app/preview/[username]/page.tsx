@@ -63,7 +63,9 @@ export default function PreviewProfilePage() {
     setError("");
     try {
       const [profileRes, claimedRes] = await Promise.all([
-        fetch(`/api/profile/${encodeURIComponent(username)}?refresh=true`),
+        fetch(
+          `/api/profile/${encodeURIComponent(username)}?refresh=true&nocache=true&_t=${Date.now()}`
+        ),
         fetch(`/api/profile/claimed?username=${encodeURIComponent(username)}`),
       ]);
 

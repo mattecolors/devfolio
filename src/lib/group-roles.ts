@@ -1,3 +1,6 @@
+/** TEMP DISABLED — re-enable after basic totals are confirmed correct */
+export const ROLE_VERIFICATION_ENABLED = false;
+
 const OWNER_FOUNDER_KEYWORDS = [
   "owner",
   "co-owner",
@@ -139,6 +142,8 @@ export function isSuspiciousRenamedRank(
   roleName: string,
   rank: number
 ): boolean {
+  // TEMP DISABLED — re-enable after basic totals are confirmed correct
+  if (!ROLE_VERIFICATION_ENABLED) return false;
   return rank <= 5 && matchesOwnerFounderKeyword(roleName);
 }
 
@@ -149,6 +154,14 @@ export function assessGroupRoleTrust(input: {
   groupOwnerId: number;
 }): RoleTrustAssessment {
   const { roleName, roleRank, userId, groupOwnerId } = input;
+
+  // TEMP DISABLED — re-enable after basic totals are confirmed correct
+  if (!ROLE_VERIFICATION_ENABLED) {
+    return {
+      trustLevel: "trusted_role",
+      includeInVerification: true,
+    };
+  }
 
   if (userId === groupOwnerId) {
     return {
@@ -187,6 +200,9 @@ export function assessGroupRoleTrust(input: {
 }
 
 export function isDeveloperRole(roleName: string, rank: number): boolean {
+  // TEMP DISABLED — re-enable after basic totals are confirmed correct
+  if (!ROLE_VERIFICATION_ENABLED) return true;
+
   const lower = roleName.toLowerCase().trim();
 
   if (isSuspiciousRenamedRank(roleName, rank)) {

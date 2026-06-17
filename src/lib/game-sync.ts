@@ -50,11 +50,14 @@ function portfolioToDbGame(
 export async function syncGamesFromRoblox(
   userId: string,
   robloxId: string,
-  robloxUsername?: string
+  robloxUsername?: string,
+  options?: { force?: boolean }
 ) {
-  const can = await canSync(userId);
-  if (!can) {
-    throw new Error("RATE_LIMITED");
+  if (!options?.force) {
+    const can = await canSync(userId);
+    if (!can) {
+      throw new Error("RATE_LIMITED");
+    }
   }
 
   await invalidateUserGameCache(parseInt(robloxId, 10), robloxUsername);
@@ -63,58 +66,37 @@ export async function syncGamesFromRoblox(
     parseInt(robloxId, 10),
     robloxUsername
   );
-  const existing = await prisma.game.findMany({
-    where: { userId },
-    select: { universeId: true, sortOrder: true, isVisible: true },
-  });
 
-  const existingMap = new Map(existing.map((g) => [g.universeId, g]));
-  let maxOrder =
-    existing.reduce((max, g) => Math.max(max, g.sortOrder), -1) + 1;
+  console.log(
+    "FINAL GAME COUNT:",
+    portfolioGames.length,
+    "FINAL VISIT SUM:",
+    portfolioGames.reduce((sum, g) => sum + Number(g.visits), 0)
+  );
 
-  let created = 0;
-  let updated = 0;
+  const fetchedIds = new Set(portfolioGames.map((g) => g.universeId));
 
-  for (const game of portfolioGames) {
-    const prev = existingMap.get(game.universeId);
-    if (prev) {
-      await prisma.game.update({
-        where: {
-          userId_universeId: { userId, universeId: game.universeId },
-        },
-        data: {
-          title: game.title,
-          thumbnailUrl: game.thumbnailUrl || null,
-          visits: BigInt(game.visits),
-          likes: game.likes,
-          dislikes: game.dislikes,
-          concurrent: game.concurrent,
-          favorites: game.favorites,
-          genre: game.genre,
-          isGroupGame: game.isGroupGame,
-          groupName: game.groupName ?? null,
-          isPrivate: game.isPrivate,
-          lastSynced: new Date(),
-        },
+  await prisma.$transaction(async (tx) => {
+    await tx.game.deleteMany({ where: { userId } });
+
+    for (let i = 0; i < portfolioGames.length; i++) {
+      await tx.game.create({
+        data: portfolioToDbGame(portfolioGames[i], userId, i),
       });
-      updated++;
-    } else {
-      await prisma.game.create({
-        data: portfolioToDbGame(game, userId, maxOrder++),
-      });
-      created++;
     }
-  }
+  });
 
   await setSyncLock(userId);
 
   const totalVisits = portfolioGames.reduce((s, g) => s + g.visits, 0);
 
   return {
-    gamesUpdated: updated,
-    gamesCreated: created,
+    gamesUpdated: 0,
+    gamesCreated: portfolioGames.length,
+    gamesRemoved: 0,
     totalGames: portfolioGames.length,
     totalVisits,
+    fetchedUniverseIds: [...fetchedIds],
   };
 }
 
@@ -124,7 +106,7 @@ export async function addGameByPlaceId(
 ): Promise<{ created: boolean; gameId: string }> {
   const universeRes = await fetch(
     `https://apis.roblox.com/universes/v1/places/${placeId}/universe`,
-    { headers: { Accept: "application/json" } }
+    { headers: { Accept: "application/json" }, cache: "no-store" }
   );
   if (!universeRes.ok) throw new Error("PLACE_NOT_FOUND");
 
@@ -133,15 +115,15 @@ export async function addGameByPlaceId(
   const [gameRes, thumbRes, votesRes] = await Promise.all([
     fetch(
       `https://games.roblox.com/v1/games?universeIds=${universeId}`,
-      { headers: { Accept: "application/json" } }
+      { headers: { Accept: "application/json" }, cache: "no-store" }
     ),
     fetch(
       `https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeId}&size=512x512&format=Png`,
-      { headers: { Accept: "application/json" } }
+      { headers: { Accept: "application/json" }, cache: "no-store" }
     ),
     fetch(
       `https://games.roblox.com/v1/games/${universeId}/votes`,
-      { headers: { Accept: "application/json" } }
+      { headers: { Accept: "application/json" }, cache: "no-store" }
     ),
   ]);
 

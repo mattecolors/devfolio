@@ -61,7 +61,7 @@ export function ProfileView({
     setLocalRefreshing(true);
     try {
       const res = await fetch(
-        `/api/profile/${encodeURIComponent(profile.robloxUsername)}?refresh=true`
+        `/api/profile/${encodeURIComponent(profile.robloxUsername)}?refresh=true&nocache=true&_t=${Date.now()}`
       );
       if (res.ok) {
         const data = await res.json();

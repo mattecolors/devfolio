@@ -1,5 +1,15 @@
-/** TEMP DISABLED — re-enable after basic totals are confirmed correct */
-export const ROLE_VERIFICATION_ENABLED = false;
+export const ROLE_VERIFICATION_ENABLED = true;
+
+/** Role-name terms that disqualify rank >= 200 from group game inclusion. */
+export const NON_DEV_ROLE_TERMS = [
+  "member",
+  "guest",
+  "visitor",
+  "fan",
+  "follower",
+  "vip",
+  "subscriber",
+];
 
 const OWNER_FOUNDER_KEYWORDS = [
   "owner",
@@ -11,107 +21,6 @@ const OWNER_FOUNDER_KEYWORDS = [
   "cofounder",
   "president",
   "ceo",
-];
-
-const DEV_KEYWORDS = [
-  "owner",
-  "co-owner",
-  "coowner",
-  "co owner",
-  "founder",
-  "co-founder",
-  "cofounder",
-  "creator",
-  "director",
-  "executive",
-  "president",
-  "ceo",
-  "lead",
-  "developer",
-  "dev",
-  "game developer",
-  "game dev",
-  "head developer",
-  "head dev",
-  "lead developer",
-  "lead dev",
-  "senior developer",
-  "senior dev",
-  "administrator",
-  "admin",
-  "head admin",
-  "senior admin",
-  "manager",
-  "head manager",
-  "supervisor",
-  "producer",
-  "studio head",
-  "jr developer",
-  "jr dev",
-  "junior developer",
-  "junior dev",
-  "principal developer",
-  "software developer",
-  "software engineer",
-  "engineer",
-  "programmer",
-  "scripter",
-  "head scripter",
-  "lead scripter",
-  "senior scripter",
-  "builder",
-  "head builder",
-  "lead builder",
-  "senior builder",
-  "animator",
-  "head animator",
-  "lead animator",
-  "rigger",
-  "3d artist",
-  "2d artist",
-  "ui designer",
-  "ux designer",
-  "ui/ux",
-  "artist",
-  "graphic designer",
-  "vfx artist",
-  "sfx artist",
-  "operations manager",
-  "project manager",
-  "community manager",
-  "content manager",
-  "asset manager",
-  "staff",
-  "head staff",
-  "senior staff",
-  "team member",
-  "contributor",
-  "content creator",
-  "content dev",
-  "content developer",
-  "tester",
-  "qa tester",
-  "quality assurance",
-  "beta tester",
-  "intern",
-  "trial developer",
-  "trial dev",
-  "trial member",
-  "assistant developer",
-  "assistant dev",
-  "assistant",
-  "associate developer",
-  "associate",
-];
-
-const EXCLUDED_RANK_NAMES = [
-  "member",
-  "player",
-  "visitor",
-  "guest",
-  "fan",
-  "follower",
-  "vip",
 ];
 
 export type RoleTrustLevel =
@@ -142,9 +51,41 @@ export function isSuspiciousRenamedRank(
   roleName: string,
   rank: number
 ): boolean {
-  // TEMP DISABLED — re-enable after basic totals are confirmed correct
   if (!ROLE_VERIFICATION_ENABLED) return false;
   return rank <= 5 && matchesOwnerFounderKeyword(roleName);
+}
+
+/**
+ * Whether a group's games should be included in the user's portfolio.
+ *
+ * INCLUDE if:
+ *  - userId matches group owner.id, OR
+ *  - role rank >= 200 AND role name lacks non-dev terms (member, fan, etc.)
+ *
+ * EXCLUDE if:
+ *  - role rank <= 5 (joke-renamed default rank), OR
+ *  - does not meet inclusion criteria above
+ */
+export function shouldIncludeGroupGames(input: {
+  userId: number;
+  groupOwnerId: number;
+  roleName: string;
+  roleRank: number;
+}): boolean {
+  if (!ROLE_VERIFICATION_ENABLED) return true;
+
+  const { userId, groupOwnerId, roleName, roleRank } = input;
+
+  if (roleRank <= 5) return false;
+
+  if (groupOwnerId > 0 && userId === groupOwnerId) return true;
+
+  if (roleRank >= 200) {
+    const lower = roleName.toLowerCase().trim();
+    return !NON_DEV_ROLE_TERMS.some((term) => lower.includes(term));
+  }
+
+  return false;
 }
 
 export function assessGroupRoleTrust(input: {
@@ -155,7 +96,6 @@ export function assessGroupRoleTrust(input: {
 }): RoleTrustAssessment {
   const { roleName, roleRank, userId, groupOwnerId } = input;
 
-  // TEMP DISABLED — re-enable after basic totals are confirmed correct
   if (!ROLE_VERIFICATION_ENABLED) {
     return {
       trustLevel: "trusted_role",
@@ -163,18 +103,10 @@ export function assessGroupRoleTrust(input: {
     };
   }
 
-  if (userId === groupOwnerId) {
+  if (groupOwnerId > 0 && userId === groupOwnerId) {
     return {
       trustLevel: "verified_owner",
       includeInVerification: true,
-    };
-  }
-
-  if (matchesOwnerFounderKeyword(roleName) && userId !== groupOwnerId) {
-    return {
-      trustLevel: "role_name_mismatch",
-      includeInVerification: false,
-      displayNote: "Unverified (role mismatch)",
     };
   }
 
@@ -186,7 +118,21 @@ export function assessGroupRoleTrust(input: {
     };
   }
 
-  if (isDeveloperRole(roleName, roleRank)) {
+  if (
+    matchesOwnerFounderKeyword(roleName) &&
+    groupOwnerId > 0 &&
+    userId !== groupOwnerId
+  ) {
+    return {
+      trustLevel: "role_name_mismatch",
+      includeInVerification: false,
+      displayNote: "Unverified (role mismatch)",
+    };
+  }
+
+  if (
+    shouldIncludeGroupGames({ userId, groupOwnerId, roleName, roleRank })
+  ) {
     return {
       trustLevel: "trusted_role",
       includeInVerification: true,
@@ -199,26 +145,13 @@ export function assessGroupRoleTrust(input: {
   };
 }
 
+/** @deprecated prefer shouldIncludeGroupGames when group owner id is known */
 export function isDeveloperRole(roleName: string, rank: number): boolean {
-  // TEMP DISABLED — re-enable after basic totals are confirmed correct
   if (!ROLE_VERIFICATION_ENABLED) return true;
-
-  const lower = roleName.toLowerCase().trim();
-
-  if (isSuspiciousRenamedRank(roleName, rank)) {
-    return false;
+  if (rank <= 5) return false;
+  if (rank >= 200) {
+    const lower = roleName.toLowerCase().trim();
+    return !NON_DEV_ROLE_TERMS.some((term) => lower.includes(term));
   }
-
-  if (lower === "mod" || lower === "moderator") {
-    return rank >= 100;
-  }
-
-  if (rank >= 200) return true;
-
-  if (rank >= 100) {
-    const excluded = EXCLUDED_RANK_NAMES.some((term) => lower.includes(term));
-    if (!excluded) return true;
-  }
-
-  return DEV_KEYWORDS.some((keyword) => lower.includes(keyword));
+  return false;
 }

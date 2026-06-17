@@ -1,8 +1,25 @@
 import { NextResponse } from "next/server";
-import { ROLE_VERIFICATION_ENABLED } from "@/lib/group-roles";
+import {
+  ROLE_VERIFICATION_ENABLED,
+  shouldIncludeGroupGames,
+} from "@/lib/group-roles";
 import { fetchGroupGamesThrottled } from "@/lib/group-games-fetch";
 
 export const maxDuration = 60;
+
+async function fetchGroupOwnerId(groupId: number): Promise<number> {
+  try {
+    const res = await fetch(`https://groups.roblox.com/v1/groups/${groupId}`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return 0;
+    const data = (await res.json()) as { owner?: { userId?: number } };
+    return data.owner?.userId ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -75,11 +92,42 @@ export async function GET(req: Request) {
   };
 
   const groupEntries = groupsData.data ?? [];
+  const ownerIds = new Map<number, number>();
+
+  for (const entry of groupEntries) {
+    if (!ownerIds.has(entry.group.id)) {
+      ownerIds.set(entry.group.id, await fetchGroupOwnerId(entry.group.id));
+    }
+  }
+
+  const qualifyingEntries = groupEntries.filter((entry) =>
+    shouldIncludeGroupGames({
+      userId,
+      groupOwnerId: ownerIds.get(entry.group.id) ?? 0,
+      roleName: entry.role.name,
+      roleRank: entry.role.rank,
+    })
+  );
+
+  const roleFilterLog = groupEntries.map((entry) => ({
+    groupId: entry.group.id,
+    groupName: entry.group.name,
+    roleName: entry.role.name,
+    roleRank: entry.role.rank,
+    groupOwnerId: ownerIds.get(entry.group.id) ?? 0,
+    qualifies: shouldIncludeGroupGames({
+      userId,
+      groupOwnerId: ownerIds.get(entry.group.id) ?? 0,
+      roleName: entry.role.name,
+      roleRank: entry.role.rank,
+    }),
+  }));
+
   const seenUniverseIds = new Set(allGames.map((g) => g.id));
   let groupGamesAdded = 0;
 
   const { results, succeeded, failed } =
-    await fetchGroupGamesThrottled(groupEntries);
+    await fetchGroupGamesThrottled(qualifyingEntries);
 
   const perGroupLog = results.map((r) => {
     const newCount = r.games.filter((g) => !seenUniverseIds.has(g.id)).length;
@@ -106,7 +154,7 @@ export async function GET(req: Request) {
     userId,
     roleVerificationEnabledInCodebase: ROLE_VERIFICATION_ENABLED,
     throttling: { batchSize: 3, delayMs: 600, retries: "exponential up to 3" },
-    note: "Group fetch uses throttled batches + per-request 429 retry",
+    note: "Group fetch uses throttled batches + role verification filter",
 
     userSoloGames: {
       totalPagesActuallyFetched: pageCount,
@@ -118,8 +166,16 @@ export async function GET(req: Request) {
       ),
     },
 
+    roleFilter: {
+      totalGroupsMemberships: groupEntries.length,
+      qualifyingGroups: qualifyingEntries.length,
+      excludedGroups: groupEntries.length - qualifyingEntries.length,
+      perGroupLog: roleFilterLog,
+    },
+
     groupGames: {
       totalGroupsMemberships: groupEntries.length,
+      qualifyingGroupsFetched: qualifyingEntries.length,
       groupsFetchSucceeded: succeeded,
       groupsFetchFailed: failed,
       groupsWithAtLeastOneGame: groupsWithGames,

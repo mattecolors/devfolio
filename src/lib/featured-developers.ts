@@ -139,21 +139,25 @@ async function fetchGameIcons(
   const map = new Map<number, string>();
   if (universeIds.length === 0) return map;
 
-  try {
-    const res = await fetch(
-      `https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds.join(",")}&size=150x150&format=Png&returnPolicy=PlaceHolder`,
-      { headers: { Accept: "application/json" }, ...CACHE }
-    );
-    if (!res.ok) return map;
+  const chunkSize = 50;
+  for (let i = 0; i < universeIds.length; i += chunkSize) {
+    const chunk = universeIds.slice(i, i + chunkSize);
+    try {
+      const res = await fetch(
+        `https://thumbnails.roblox.com/v1/games/icons?universeIds=${chunk.join(",")}&size=150x150&format=Png&returnPolicy=PlaceHolder`,
+        { headers: { Accept: "application/json" }, ...CACHE }
+      );
+      if (!res.ok) continue;
 
-    const json = (await res.json()) as ThumbnailResponse;
-    for (const entry of json.data ?? []) {
-      if (entry.state === "Completed" && entry.imageUrl) {
-        map.set(entry.targetId, entry.imageUrl);
+      const json = (await res.json()) as ThumbnailResponse;
+      for (const entry of json.data ?? []) {
+        if (entry.state === "Completed" && entry.imageUrl) {
+          map.set(entry.targetId, entry.imageUrl);
+        }
       }
+    } catch {
+      // fall back to colored placeholders
     }
-  } catch {
-    // fall back to colored placeholders
   }
 
   return map;

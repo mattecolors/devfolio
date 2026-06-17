@@ -14,6 +14,7 @@ import { mapGenre } from "./genres";
 import {
   assessGroupRoleTrust,
   ROLE_VERIFICATION_ENABLED,
+  shouldIncludeGroupGames,
   type RoleTrustAssessment,
 } from "./group-roles";
 import {
@@ -26,7 +27,12 @@ import {
   lookupErrorMessage,
   type UsernameLookupResult,
 } from "./username-lookup";
-import { fetchJsonWithRetry, sleep } from "./roblox-http";
+import {
+  fetchJsonWithRetry,
+  sleep,
+  UNIVERSE_ID_CHUNK_DELAY_MS,
+  UNIVERSE_ID_CHUNK_SIZE,
+} from "./roblox-http";
 import {
   fetchSingleGroupGames,
   fetchGroupGamesThrottled,
@@ -72,7 +78,8 @@ async function persistGroupFetchResultsToCache(
 
 async function loadGroupSourcesFromCache(
   entries: GroupRoleEntry[],
-  seenIds: Set<number>
+  seenIds: Set<number>,
+  context?: { userId: number; ownerIds: Map<number, number> }
 ): Promise<{ sources: GameSource[]; missing: GroupRoleEntry[] }> {
   const sources: GameSource[] = [];
   const missing: GroupRoleEntry[] = [];
@@ -84,6 +91,17 @@ async function loadGroupSourcesFromCache(
       continue;
     }
 
+    const ownerId = context?.ownerIds.get(entry.group.id) ?? 0;
+    const roleTrust =
+      context?.userId !== undefined
+        ? assessGroupRoleTrust({
+            roleName: entry.role.name,
+            roleRank: entry.role.rank,
+            userId: context.userId,
+            groupOwnerId: ownerId,
+          })
+        : undefined;
+
     for (const game of cached) {
       if (seenIds.has(game.id)) continue;
       seenIds.add(game.id);
@@ -94,14 +112,79 @@ async function loadGroupSourcesFromCache(
         groupId: entry.group.id,
         roleName: entry.role.name,
         roleRank: entry.role.rank,
-        roleTrust: undefined,
-        groupOwnerId: 0,
+        roleTrust,
+        groupOwnerId: ownerId,
         groupMemberCount: undefined,
       });
     }
   }
 
   return { sources, missing };
+}
+
+async function resolveGroupOwnerIds(
+  groupIds: number[]
+): Promise<Map<number, number>> {
+  const map = new Map<number, number>();
+  const unique = [...new Set(groupIds)];
+
+  for (let i = 0; i < unique.length; i += 5) {
+    const batch = unique.slice(i, i + 5);
+    const infos = await Promise.all(batch.map((id) => getGroupInfo(id)));
+    batch.forEach((id, idx) => {
+      map.set(id, infos[idx]?.owner?.userId ?? 0);
+    });
+    if (i + 5 < unique.length) {
+      await sleep(300);
+    }
+  }
+
+  return map;
+}
+
+async function filterQualifyingGroupRoles(
+  userId: number,
+  groupRoles: GroupRoleEntry[],
+  debugUsername?: string
+): Promise<{
+  qualifying: GroupRoleEntry[];
+  ownerIds: Map<number, number>;
+  excluded: number;
+}> {
+  const ownerIds = await resolveGroupOwnerIds(
+    groupRoles.map((entry) => entry.group.id)
+  );
+  const qualifying: GroupRoleEntry[] = [];
+  let excluded = 0;
+
+  for (const entry of groupRoles) {
+    const ownerId = ownerIds.get(entry.group.id) ?? 0;
+    if (
+      shouldIncludeGroupGames({
+        userId,
+        groupOwnerId: ownerId,
+        roleName: entry.role.name,
+        roleRank: entry.role.rank,
+      })
+    ) {
+      qualifying.push(entry);
+    } else {
+      excluded++;
+      debugLog(debugUsername, "group excluded by role filter", {
+        groupId: entry.group.id,
+        groupName: entry.group.name,
+        role: entry.role.name,
+        rank: entry.role.rank,
+        ownerId,
+      });
+    }
+  }
+
+  console.log(
+    `[roblox] role filter userId=${userId}: ${qualifying.length}/${groupRoles.length} groups qualify (${excluded} excluded)`
+  );
+
+  return { qualifying, ownerIds, excluded };
 }
 
 interface RobloxFetchOptions {
@@ -391,7 +474,8 @@ export async function getGroupGames(
 function mergeGroupResultsIntoSources(
   results: Awaited<ReturnType<typeof fetchGroupGamesThrottled>>["results"],
   sources: GameSource[],
-  seenIds: Set<number>
+  seenIds: Set<number>,
+  context?: { userId: number; ownerIds: Map<number, number> }
 ): { added: number; withGames: number } {
   let added = 0;
   let withGames = 0;
@@ -401,6 +485,17 @@ function mergeGroupResultsIntoSources(
     const groupGames = result.games;
 
     if (!result.succeeded) continue;
+
+    const ownerId = context?.ownerIds.get(entry.group.id) ?? 0;
+    const roleTrust =
+      context?.userId !== undefined
+        ? assessGroupRoleTrust({
+            roleName: entry.role.name,
+            roleRank: entry.role.rank,
+            userId: context.userId,
+            groupOwnerId: ownerId,
+          })
+        : undefined;
 
     const newGames = groupGames.filter((g) => !seenIds.has(g.id));
     if (newGames.length > 0) withGames++;
@@ -416,8 +511,8 @@ function mergeGroupResultsIntoSources(
         groupId: entry.group.id,
         roleName: entry.role.name,
         roleRank: entry.role.rank,
-        roleTrust: undefined,
-        groupOwnerId: 0,
+        roleTrust,
+        groupOwnerId: ownerId,
         groupMemberCount: undefined,
       });
     }
@@ -449,7 +544,22 @@ async function getAllGameSources(
 
   const seenIds = new Set(userGames.map((g) => g.id));
 
-  if (pipeline?.soloOnly || groupRoles.length === 0) {
+  let rolesToFetch = groupRoles;
+  let groupOwnerIds = new Map<number, number>();
+
+  if (ROLE_VERIFICATION_ENABLED && !pipeline?.soloOnly && groupRoles.length > 0) {
+    const filtered = await filterQualifyingGroupRoles(
+      userId,
+      groupRoles,
+      debugUsername
+    );
+    rolesToFetch = filtered.qualifying;
+    groupOwnerIds = filtered.ownerIds;
+  }
+
+  const mergeContext = { userId, ownerIds: groupOwnerIds };
+
+  if (pipeline?.soloOnly || rolesToFetch.length === 0) {
     return {
       sources,
       groupFetch: { total: groupRoles.length, succeeded: 0, failed: 0 },
@@ -461,11 +571,11 @@ async function getAllGameSources(
   // Chunked group sync — one slice per request (stateless; per-group cache + client merge)
   if (pipeline?.groupChunkIndex !== undefined) {
     const chunkIndex = pipeline.groupChunkIndex;
-    const totalGroups = groupRoles.length;
+    const totalGroups = rolesToFetch.length;
     const totalChunks = Math.max(1, Math.ceil(totalGroups / groupsPerChunk));
 
     const start = chunkIndex * groupsPerChunk;
-    const chunk = groupRoles.slice(start, start + groupsPerChunk);
+    const chunk = rolesToFetch.slice(start, start + groupsPerChunk);
     let chunkSucceeded = 0;
     let chunkFailed = 0;
     const chunkSources: GameSource[] = [];
@@ -477,7 +587,7 @@ async function getAllGameSources(
       chunkFailed = failed;
       await persistGroupFetchResultsToCache(results);
 
-      mergeGroupResultsIntoSources(results, chunkSources, new Set(seenIds));
+      mergeGroupResultsIntoSources(results, chunkSources, new Set(seenIds), mergeContext);
     }
 
     const isComplete =
@@ -490,7 +600,7 @@ async function getAllGameSources(
     if (isComplete && totalGroups > 0) {
       const cumulativeSeen = new Set(seenIds);
       const { sources: cachedGroupSources, missing } =
-        await loadGroupSourcesFromCache(groupRoles, cumulativeSeen);
+        await loadGroupSourcesFromCache(rolesToFetch, cumulativeSeen, mergeContext);
 
       if (missing.length > 0) {
         console.warn(
@@ -499,7 +609,7 @@ async function getAllGameSources(
         const { results: refillResults } =
           await fetchGroupGamesThrottled(missing);
         await persistGroupFetchResultsToCache(refillResults);
-        mergeGroupResultsIntoSources(refillResults, cachedGroupSources, cumulativeSeen);
+        mergeGroupResultsIntoSources(refillResults, cachedGroupSources, cumulativeSeen, mergeContext);
       }
 
       fullSources = [...sources, ...cachedGroupSources];
@@ -530,7 +640,7 @@ async function getAllGameSources(
 
   // Full group fetch (sync endpoint, debug route, no chunk param)
   const { results: groupResults, succeeded, failed } =
-    await fetchGroupGamesThrottled(groupRoles);
+    await fetchGroupGamesThrottled(rolesToFetch);
 
   await persistGroupFetchResultsToCache(groupResults);
 
@@ -551,7 +661,8 @@ async function getAllGameSources(
     const { added } = mergeGroupResultsIntoSources(
       [result],
       sources,
-      seenIds
+      seenIds,
+      mergeContext
     );
     if (added > 0) groupsWithGames++;
     groupGamesAdded += added;
@@ -566,7 +677,8 @@ async function getAllGameSources(
   }
 
   debugLog(debugUsername, "group summary", {
-    groupsChecked: groupRoles.length,
+    groupsChecked: rolesToFetch.length,
+    groupsMembershipsTotal: groupRoles.length,
     groupsSucceeded: succeeded,
     groupsFailed: failed,
     groupsWithNewGames: groupsWithGames,
@@ -579,7 +691,7 @@ async function getAllGameSources(
     sources.length,
     "FINAL VISIT SUM (sources, pre-stats):",
     sources.reduce((sum, s) => sum + Number(s.game.placeVisits ?? 0), 0),
-    `groupFetch: ${succeeded}/${groupRoles.length} ok, ${failed} failed`
+    `groupFetch: ${succeeded}/${rolesToFetch.length} ok, ${failed} failed`
   );
   console.log(`[roblox] total game sources for ${userId}: ${sources.length}`);
 
@@ -600,15 +712,13 @@ async function getAllGameSources(
 }
 
 async function fetchGameStatsChunk(
-  universeIds: number[],
-  options?: RobloxFetchOptions
+  universeIds: number[]
 ): Promise<RobloxGameStats[]> {
   if (universeIds.length === 0) return [];
 
   const ids = universeIds.join(",");
-  const res = await robloxFetch<{ data: RobloxGameStats[] }>(
-    `https://games.roblox.com/v1/games?universeIds=${ids}`,
-    options
+  const { data: res } = await fetchJsonWithRetry<{ data: RobloxGameStats[] }>(
+    `https://games.roblox.com/v1/games?universeIds=${ids}`
   );
   const stats = res.data ?? [];
 
@@ -619,22 +729,17 @@ async function fetchGameStatsChunk(
       `[roblox] stats batch returned ${stats.length}/${universeIds.length}; refetching ${missing.length} individually`
     );
 
-    const recovered = await Promise.all(
-      missing.map(async (id) => {
-        try {
-          const single = await robloxFetch<{ data: RobloxGameStats[] }>(
-            `https://games.roblox.com/v1/games?universeIds=${id}`,
-            options
-          );
-          return single.data?.[0] ?? null;
-        } catch {
-          return null;
-        }
-      })
-    );
-
-    for (const stat of recovered) {
-      if (stat) stats.push(stat);
+    for (const id of missing) {
+      try {
+        const { data: single } = await fetchJsonWithRetry<{
+          data: RobloxGameStats[];
+        }>(`https://games.roblox.com/v1/games?universeIds=${id}`);
+        const stat = single.data?.[0];
+        if (stat) stats.push(stat);
+      } catch {
+        // skip missing stat
+      }
+      await sleep(400);
     }
   }
 
@@ -650,8 +755,7 @@ export async function getGameStats(
   const allStats: RobloxGameStats[] = [];
   const seen = new Set<number>();
   const skip = pipeline?.skipCache || ROBLOX_FETCH_NO_STORE;
-  const chunkSize = skip ? 10 : 50;
-  const fetchOptions = { noStore: true };
+  const chunkSize = UNIVERSE_ID_CHUNK_SIZE;
 
   for (let i = 0; i < universeIds.length; i += chunkSize) {
     const chunk = universeIds.slice(i, i + chunkSize);
@@ -659,10 +763,7 @@ export async function getGameStats(
 
     let data: RobloxGameStats[];
     if (skip) {
-      data = await fetchGameStatsChunk(chunk, fetchOptions);
-      if (i + chunkSize < universeIds.length) {
-        await sleep(skip ? 800 : 500);
-      }
+      data = await fetchGameStatsChunk(chunk);
     } else {
       const cacheKey = `stats:v3:${sortedKey}`;
       const hit = await cacheGet<RobloxGameStats[]>(cacheKey);
@@ -674,7 +775,7 @@ export async function getGameStats(
             `[roblox] stale incomplete stats cache ${hit.length}/${chunk.length} — refetching`
           );
         }
-        data = await fetchGameStatsChunk(chunk, fetchOptions);
+        data = await fetchGameStatsChunk(chunk);
         if (data.length >= chunk.length) {
           await cacheSet(cacheKey, data, 1800);
         }
@@ -687,52 +788,98 @@ export async function getGameStats(
         allStats.push(stat);
       }
     }
+
+    if (i + chunkSize < universeIds.length) {
+      await sleep(UNIVERSE_ID_CHUNK_DELAY_MS);
+    }
   }
 
   return allStats;
 }
 
-export async function getGameVotes(
+async function fetchGameVotesDirect(
   universeId: number
 ): Promise<RobloxGameVotes> {
-  const { data } = await cacheGetOrSet(`votes:${universeId}`, async () => {
-    try {
-      return await robloxFetch<RobloxGameVotes>(
-        `https://games.roblox.com/v1/games/${universeId}/votes`
-      );
-    } catch {
-      return { upVotes: 0, downVotes: 0 };
-    }
-  });
+  try {
+    const { data } = await fetchJsonWithRetry<RobloxGameVotes>(
+      `https://games.roblox.com/v1/games/${universeId}/votes`
+    );
+    return data;
+  } catch {
+    return { upVotes: 0, downVotes: 0 };
+  }
+}
+
+export async function getGameVotes(
+  universeId: number,
+  options?: { skipCache?: boolean }
+): Promise<RobloxGameVotes> {
+  if (options?.skipCache) {
+    return fetchGameVotesDirect(universeId);
+  }
+
+  const { data } = await cacheGetOrSet(`votes:${universeId}`, () =>
+    fetchGameVotesDirect(universeId)
+  );
   return data;
 }
 
-export async function getGameThumbnails(
+async function fetchThumbnailChunk(
   universeIds: number[]
 ): Promise<Record<number, string>> {
   if (universeIds.length === 0) return {};
 
+  const ids = universeIds.join(",");
+  const { data: res } = await fetchJsonWithRetry<{
+    data: { targetId: number; imageUrl: string; state?: string }[];
+  }>(
+    `https://thumbnails.roblox.com/v1/games/icons?universeIds=${ids}&size=512x512&format=Png&returnPolicy=PlaceHolder`
+  );
+
+  const chunkMap: Record<number, string> = {};
+  for (const item of res.data ?? []) {
+    if (item.imageUrl && item.state !== "Blocked") {
+      chunkMap[item.targetId] = item.imageUrl;
+    }
+  }
+  return chunkMap;
+}
+
+export async function getGameThumbnails(
+  universeIds: number[],
+  pipeline?: PipelineOptions
+): Promise<Record<number, string>> {
+  if (universeIds.length === 0) return {};
+
   const map: Record<number, string> = {};
-  const chunkSize = 50;
+  const skip = pipeline?.skipCache || ROBLOX_FETCH_NO_STORE;
+  const chunkSize = UNIVERSE_ID_CHUNK_SIZE;
 
   for (let i = 0; i < universeIds.length; i += chunkSize) {
     const chunk = universeIds.slice(i, i + chunkSize);
-    const ids = chunk.join(",");
-    const { data } = await cacheGetOrSet(`thumbs:${ids}`, async () => {
-      const res = await robloxFetch<{
-        data: { targetId: number; imageUrl: string; state?: string }[];
-      }>(
-        `https://thumbnails.roblox.com/v1/games/icons?universeIds=${ids}&size=512x512&format=Png`
-      );
-      const chunkMap: Record<number, string> = {};
-      for (const item of res.data ?? []) {
-        if (item.imageUrl && item.state !== "Blocked") {
-          chunkMap[item.targetId] = item.imageUrl;
+    const sortedKey = [...chunk].sort((a, b) => a - b).join(",");
+
+    let chunkMap: Record<number, string>;
+    if (skip) {
+      chunkMap = await fetchThumbnailChunk(chunk);
+    } else {
+      const cacheKey = `thumbs:v2:${sortedKey}`;
+      const hit = await cacheGet<Record<number, string>>(cacheKey);
+      if (hit && Object.keys(hit).length > 0) {
+        chunkMap = hit;
+      } else {
+        chunkMap = await fetchThumbnailChunk(chunk);
+        if (Object.keys(chunkMap).length > 0) {
+          await cacheSet(cacheKey, chunkMap, 1800);
         }
       }
-      return chunkMap;
-    });
-    Object.assign(map, data);
+    }
+
+    Object.assign(map, chunkMap);
+
+    if (i + chunkSize < universeIds.length) {
+      await sleep(UNIVERSE_ID_CHUNK_DELAY_MS);
+    }
   }
 
   return map;
@@ -779,7 +926,7 @@ function buildLightweightChunkGames(
 
 async function getGameVotesThrottled(
   universeIds: number[],
-  options?: { delayMs?: number }
+  options?: { delayMs?: number; skipCache?: boolean }
 ): Promise<RobloxGameVotes[]> {
   const delayMs = options?.delayMs ?? 300;
   const batchSize = 5;
@@ -787,7 +934,9 @@ async function getGameVotesThrottled(
 
   for (let i = 0; i < universeIds.length; i += batchSize) {
     const batch = universeIds.slice(i, i + batchSize);
-    const batchResults = await Promise.all(batch.map((id) => getGameVotes(id)));
+    const batchResults = await Promise.all(
+      batch.map((id) => getGameVotes(id, { skipCache: options?.skipCache }))
+    );
     results.push(...batchResults);
     if (i + batchSize < universeIds.length) {
       await sleep(delayMs);
@@ -815,13 +964,16 @@ async function buildPortfolioGames(
 
   if (throttleEnrichment) {
     stats = await getGameStats(universeIds, pipeline);
-    thumbnails = await getGameThumbnails(universeIds);
-    votesList = await getGameVotesThrottled(universeIds, { delayMs: 300 });
+    thumbnails = await getGameThumbnails(universeIds, pipeline);
+    votesList = await getGameVotesThrottled(universeIds, {
+      delayMs: 400,
+      skipCache: true,
+    });
   } else {
     [stats, thumbnails, votesList] = await Promise.all([
       getGameStats(universeIds, pipeline),
-      getGameThumbnails(universeIds),
-      getGameVotesThrottled(universeIds, { delayMs: 100 }),
+      getGameThumbnails(universeIds, pipeline),
+      getGameVotesThrottled(universeIds, { delayMs: 200 }),
     ]);
   }
 

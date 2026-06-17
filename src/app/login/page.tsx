@@ -28,7 +28,11 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to start verification");
+        setError(
+          data.detail
+            ? `${data.error ?? "Failed to start verification"} — ${data.detail}`
+            : (data.error ?? "Failed to start verification")
+        );
         return;
       }
       setGeneratedCode(data.code);

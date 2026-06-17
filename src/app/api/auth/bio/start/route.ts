@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { getUserByUsername } from "@/lib/roblox";
 import { prisma } from "@/lib/prisma";
 
@@ -9,6 +10,22 @@ function generateCode(): string {
     suffix += chars[Math.floor(Math.random() * chars.length)];
   }
   return `devfolio-verify-${suffix}`;
+}
+
+function describeError(err: unknown): string {
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2021") {
+      return "BioVerification table is missing — run prisma db push";
+    }
+    return `Database error (${err.code})`;
+  }
+  if (err instanceof Prisma.PrismaClientInitializationError) {
+    return "Database connection failed — check DATABASE_URL";
+  }
+  if (err instanceof Error) {
+    return err.message;
+  }
+  return "Unknown error";
 }
 
 export async function POST(request: Request) {
@@ -53,9 +70,16 @@ export async function POST(request: Request) {
       expiresAt: expiresAt.toISOString(),
       instructions: `Paste "${code}" into your Roblox profile bio, then click Verify.`,
     });
-  } catch {
+  } catch (err) {
+    const detail = describeError(err);
+    console.error("[bio/start] Failed to start verification:", err);
+
     return NextResponse.json(
-      { error: "Failed to start verification" },
+      {
+        error: "Failed to start verification",
+        detail:
+          process.env.NODE_ENV === "development" ? detail : undefined,
+      },
       { status: 500 }
     );
   }

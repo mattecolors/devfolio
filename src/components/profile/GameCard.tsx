@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Eye, Lock, Star, Users } from "lucide-react";
 import type { CardStyle, PortfolioGame } from "@/types";
 import { cardStyleClass } from "@/lib/theme";
@@ -42,15 +41,9 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
   const badge = verificationLabel(game);
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ type: "spring", stiffness: 380, damping: 28 }}
-      whileHover={{ y: -4 }}
+    <article
       className={cn(
-        "group rounded-xl overflow-hidden transition-shadow hover:shadow-lg hover:shadow-accent/5",
+        "group h-full flex flex-col rounded-xl overflow-hidden transition-all duration-150 hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/5",
         cardStyleClass(cardStyle)
       )}
     >
@@ -83,7 +76,7 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
         )}
       </div>
 
-      <div className="p-4">
+      <div className="p-4 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="min-w-0 flex-1">
             <h3 className="font-display font-semibold text-[15px] text-content-1 truncate">
@@ -131,16 +124,16 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
           </span>
         </div>
 
-        {likeRatio > 0 && (
-          <div className="h-1 w-full bg-surface-subtle rounded-full overflow-hidden mb-3">
+        <div className="h-1 w-full bg-surface-subtle rounded-full overflow-hidden mb-3 shrink-0">
+          {likeRatio > 0 && (
             <div
               className="h-full bg-accent rounded-full"
               style={{ width: `${likeRatio}%` }}
             />
-          </div>
-        )}
+          )}
+        </div>
 
-        <div className="flex items-center justify-between pt-1 gap-2">
+        <div className="flex items-center justify-between pt-1 gap-2 mt-auto">
           <span className={cn("text-[11px]", badge.className)}>
             {badge.text}
           </span>
@@ -156,6 +149,6 @@ export function GameCard({ game, cardStyle = "default" }: GameCardProps) {
           )}
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

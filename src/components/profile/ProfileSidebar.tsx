@@ -18,6 +18,7 @@ import { formatNumber, formatRelativeTime } from "@/lib/utils";
 interface ProfileSidebarProps {
   profile: PortfolioProfile;
   onShare: () => void;
+  onShareError?: () => void;
   loading?: boolean;
   syncing?: boolean;
   statsFlash?: boolean;
@@ -47,6 +48,7 @@ const STAT_ICON_COLORS = [
 export function ProfileSidebar({
   profile,
   onShare,
+  onShareError,
   loading = false,
   syncing = false,
   statsFlash = false,
@@ -213,7 +215,7 @@ export function ProfileSidebar({
       </div>
 
       <div className="mt-4 hidden lg:block">
-        <ShareButton onCopied={onShare} />
+        <ShareButton onCopied={onShare} onError={onShareError} />
       </div>
     </aside>
   );

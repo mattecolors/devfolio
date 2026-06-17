@@ -33,7 +33,7 @@ export function SyncProgressBar({ profile, syncing = false }: SyncProgressBarPro
   if (progress.phase === "loading_solo") {
     return (
       <div className="mb-4">
-        <p className="text-xs text-content-2">Loading your games...</p>
+        <p className="text-xs text-content-2">Loading games...</p>
       </div>
     );
   }
@@ -45,7 +45,7 @@ export function SyncProgressBar({ profile, syncing = false }: SyncProgressBarPro
   return (
     <div className="mb-4 space-y-2">
       <p className="text-xs text-content-2">
-        Checking your groups for dev contributions... ({processed} of {total})
+        Checking groups for dev contributions... ({processed} of {total})
       </p>
       <div className="h-1 w-full rounded-full bg-surface-subtle overflow-hidden border border-line">
         <motion.div

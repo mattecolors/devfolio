@@ -27,7 +27,7 @@ export function GameGrid({
 }: GameGridProps) {
   if (loading && games.length === 0) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 auto-rows-fr">
         {Array.from({ length: 6 }).map((_, i) => (
           <GameCardSkeleton key={i} />
         ))}
@@ -48,7 +48,7 @@ export function GameGrid({
         </p>
         <p className="text-sm text-content-2 max-w-sm mx-auto leading-relaxed">
           {!includeGroupGames
-            ? "Try enabling \"Include group games\" — you may have contributions through Roblox groups."
+            ? "Try enabling \"Include group games\" — this developer may have contributions through Roblox groups."
             : "Try adjusting your filters or check back later — this developer may not have public games right now."}
         </p>
         <Search
@@ -63,20 +63,20 @@ export function GameGrid({
   const skeletons = syncing ? (skeletonCount > 0 ? skeletonCount : 4) : 0;
 
   return (
-    <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <AnimatePresence mode="popLayout">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 auto-rows-fr">
+      <AnimatePresence initial={false}>
         {games.map((game, index) => {
           const isNew = newGameIds?.has(game.universeId);
           return (
             <motion.div
               key={game.universeId}
-              layout
-              initial={isNew ? { opacity: 0, y: 16 } : false}
+              className="h-full"
+              initial={isNew ? { opacity: 0, y: 12 } : undefined}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96 }}
+              exit={{ opacity: 0 }}
               transition={{
-                duration: 0.35,
-                delay: isNew ? (index % 8) * 0.05 : 0,
+                duration: 0.3,
+                delay: isNew ? (index % 8) * 0.04 : 0,
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
@@ -86,16 +86,11 @@ export function GameGrid({
         })}
         {syncing &&
           Array.from({ length: skeletons }).map((_, i) => (
-            <motion.div
-              key={`skel-${i}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
+            <div key={`skel-${i}`} className="h-full">
               <GameCardSkeleton />
-            </motion.div>
+            </div>
           ))}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }

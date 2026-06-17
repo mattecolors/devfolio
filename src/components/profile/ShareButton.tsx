@@ -1,20 +1,48 @@
 "use client";
 
+import { useCallback } from "react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 
 interface ShareButtonProps {
   onCopied?: () => void;
+  onError?: () => void;
+  className?: string;
 }
 
-export function ShareButton({ onCopied }: ShareButtonProps) {
-  const handleShare = async () => {
+async function copyPageUrl(): Promise<void> {
+  const url = window.location.href;
+
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(url);
+    return;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = url;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.left = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(textarea);
+
+  if (!ok) {
+    throw new Error("Clipboard unavailable");
+  }
+}
+
+export function ShareButton({ onCopied, onError, className }: ShareButtonProps) {
+  const handleShare = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await copyPageUrl();
       onCopied?.();
-    } catch {
-      // clipboard unavailable
+    } catch (err) {
+      console.error("[ShareButton] copy failed:", err);
+      onError?.();
     }
-  };
+  }, [onCopied, onError]);
 
   return (
     <Button
@@ -22,7 +50,7 @@ export function ShareButton({ onCopied }: ShareButtonProps) {
       variant="ghost"
       size="sm"
       onClick={handleShare}
-      className="border border-line"
+      className={cn("border border-line", className)}
     >
       Share
     </Button>

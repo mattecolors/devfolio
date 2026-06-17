@@ -53,6 +53,7 @@ export function ProfileView({
     initialProfile.theme.includeGroupGames
   );
   const [toastVisible, setToastVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState("Link copied!");
   const [statsFlash, setStatsFlash] = useState(false);
   const [localRefreshing, setLocalRefreshing] = useState(false);
 
@@ -84,7 +85,15 @@ export function ProfileView({
     return Math.min(8, Math.max(0, expected - current + 2));
   }, [isSyncing, profile.syncProgress, profile.games.length]);
 
-  const handleShareCopied = useCallback(() => setToastVisible(true), []);
+  const handleShareCopied = useCallback(() => {
+    setToastMessage("Link copied!");
+    setToastVisible(true);
+  }, []);
+
+  const handleShareError = useCallback(() => {
+    setToastMessage("Couldn't copy link, try again");
+    setToastVisible(true);
+  }, []);
 
   const handleRefresh = useCallback(async () => {
     if (onRefresh) {
@@ -128,10 +137,12 @@ export function ProfileView({
         <PreviewHeaderBar
           username={profile.robloxUsername}
           showClaimBanner={showClaimBanner}
+          onShareCopied={handleShareCopied}
+          onShareError={handleShareError}
         />
       )}
 
-      <ProfileBackButton hasPreviewHeader={isPreview} />
+      {!isPreview && <ProfileBackButton />}
 
       {isPreview && <ClaimNudge />}
 
@@ -157,6 +168,7 @@ export function ProfileView({
           <ProfileSidebar
             profile={profile}
             onShare={handleShareCopied}
+            onShareError={handleShareError}
             loading={statsLoading}
             syncing={isSyncing && showStats}
             statsFlash={statsFlash}
@@ -181,7 +193,10 @@ export function ProfileView({
                 </span>
               </div>
               <div className="lg:hidden shrink-0">
-                <ShareButton onCopied={handleShareCopied} />
+                <ShareButton
+                  onCopied={handleShareCopied}
+                  onError={handleShareError}
+                />
               </div>
             </div>
 
@@ -214,7 +229,7 @@ export function ProfileView({
       <Watermark />
       <ScrollToTop />
       <Toast
-        message="Link copied!"
+        message={toastMessage}
         visible={toastVisible}
         onDismiss={() => setToastVisible(false)}
       />

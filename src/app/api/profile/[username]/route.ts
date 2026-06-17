@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   buildPortfolioProfile,
-  getUserByUsername,
   invalidateUserGameCache,
+  lookupRobloxUsername,
+  lookupErrorMessage,
 } from "@/lib/roblox";
 
 export const maxDuration = 60;
@@ -21,17 +22,45 @@ export async function GET(
 
   if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return NextResponse.json(
-      { error: "Invalid username format" },
+      { error: "Invalid username format", code: "INVALID_USERNAME" },
       { status: 400 }
     );
   }
 
   try {
+    const lookup = await lookupRobloxUsername(username);
+
+    if (lookup.status === "not_found") {
+      console.error(
+        `[api/profile] username confirmed not found by Roblox: ${username}`
+      );
+      return NextResponse.json(
+        {
+          error: "Roblox user not found",
+          code: "USER_NOT_FOUND",
+          retryable: false,
+        },
+        { status: 404 }
+      );
+    }
+
+    if (lookup.status === "error") {
+      const httpStatus = lookup.httpStatus === 429 ? 429 : 503;
+      console.error(
+        `[api/profile] username lookup failed for ${username}: ${lookup.code} (${lookup.message})`
+      );
+      return NextResponse.json(
+        {
+          error: lookupErrorMessage(lookup.code),
+          code: lookup.code,
+          retryable: lookup.retryable,
+        },
+        { status: httpStatus }
+      );
+    }
+
     if (nocache) {
-      const user = await getUserByUsername(username);
-      if (user) {
-        await invalidateUserGameCache(user.id, username);
-      }
+      await invalidateUserGameCache(lookup.user.id, username);
     }
 
     const profile = await buildPortfolioProfile(username, undefined, {
@@ -39,10 +68,16 @@ export async function GET(
     });
 
     if (!profile) {
-      console.error(`[api/profile] user not found: ${username}`);
+      console.error(
+        `[api/profile] profile build returned null for ${username} (user exists — likely timeout or fetch error)`
+      );
       return NextResponse.json(
-        { error: "Roblox user not found" },
-        { status: 404 }
+        {
+          error: "Something went wrong — try again in a moment.",
+          code: "PROFILE_BUILD_FAILED",
+          retryable: true,
+        },
+        { status: 503 }
       );
     }
 
@@ -66,8 +101,12 @@ export async function GET(
   } catch (error) {
     console.error(`[api/profile] error for ${username}:`, error);
     return NextResponse.json(
-      { error: "Failed to fetch profile data" },
-      { status: 500 }
+      {
+        error: "Something went wrong — try again in a moment.",
+        code: "INTERNAL_ERROR",
+        retryable: true,
+      },
+      { status: 503 }
     );
   }
 }

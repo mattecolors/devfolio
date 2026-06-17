@@ -21,6 +21,11 @@ import {
   resolveGameVisits,
 } from "./visit-stats";
 import { debugLog, isDebugUser } from "./roblox-debug";
+import {
+  lookupRobloxUsername,
+  lookupErrorMessage,
+  type UsernameLookupResult,
+} from "./username-lookup";
 
 const ROBLOX_HEADERS = {
   Accept: "application/json",
@@ -109,49 +114,15 @@ async function robloxFetch<T>(
 export async function getUserByUsername(
   username: string
 ): Promise<RobloxUser | null> {
-  const { data } = await cacheGetOrSet(
-    `user:username:${username.toLowerCase()}`,
-    async () => {
-      const res = await fetch(
-        "https://users.roblox.com/v1/usernames/users",
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            usernames: [username],
-            excludeBannedUsers: true,
-          }),
-        }
-      );
-
-      if (!res.ok) {
-        console.error(`[roblox] username lookup failed: ${res.status}`);
-        return null;
-      }
-
-      const json = (await res.json()) as {
-        data: {
-          requestedUsername: string;
-          id: number;
-          name: string;
-          displayName: string;
-        }[];
-      };
-
-      const match = json.data[0];
-      if (!match) {
-        console.error(`[roblox] no user found for: ${username}`);
-        return null;
-      }
-
-      return getUserById(match.id);
-    }
-  );
-  return data;
+  const result = await lookupRobloxUsername(username);
+  if (result.status === "found") return result.user;
+  if (result.status === "not_found") return null;
+  return null;
 }
+
+/** Lookup with full result — use in API routes to differentiate errors. */
+export { lookupRobloxUsername, lookupErrorMessage };
+export type { UsernameLookupResult };
 
 export async function getUserById(userId: number): Promise<RobloxUser> {
   const { data } = await cacheGetOrSet(`user:id:${userId}`, () =>
@@ -883,6 +854,8 @@ export async function invalidateUserGameCache(
 
   if (username) {
     const slug = username.toLowerCase();
+    await cacheDelete(`user:username:${slug}`);
+    await cacheDelete(`user:username:v2:${slug}`);
     await cacheDelete(`portfolio:v7:${slug}`);
     await cacheDelete(`portfolio:v6:${slug}`);
     await cacheDelete(`portfolio:v5:${slug}`);

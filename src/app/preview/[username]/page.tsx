@@ -10,13 +10,16 @@ import { isFeaturedExample } from "@/lib/featured-examples";
 
 type ErrorVariant = "not_found" | "error";
 
-async function fetchProfile(username: string, nocache = false) {
-  const qs = nocache
-    ? `?refresh=true&nocache=true&_t=${Date.now()}`
-    : "";
-  const res = await fetch(
-    `/api/profile/${encodeURIComponent(username)}${qs}`
-  );
+async function fetchProfileApi(username: string, opts?: { quick?: boolean; nocache?: boolean }) {
+  const params = new URLSearchParams();
+  if (opts?.quick) params.set("quick", "true");
+  if (opts?.nocache) {
+    params.set("refresh", "true");
+    params.set("nocache", "true");
+    params.set("_t", String(Date.now()));
+  }
+  const qs = params.toString() ? `?${params}` : "";
+  const res = await fetch(`/api/profile/${encodeURIComponent(username)}${qs}`);
   const data = await res.json().catch(() => ({}));
   return { res, data };
 }
@@ -27,14 +30,24 @@ export default function PreviewProfilePage() {
   const [profile, setProfile] = useState<PortfolioProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [syncingGroups, setSyncingGroups] = useState(false);
   const [error, setError] = useState("");
   const [errorVariant, setErrorVariant] = useState<ErrorVariant>("not_found");
   const [isClaimed, setIsClaimed] = useState(false);
 
-  const loadProfile = useCallback(
+  const loadClaimed = useCallback(async () => {
+    const claimedRes = await fetch(
+      `/api/profile/claimed?username=${encodeURIComponent(username)}`
+    );
+    if (claimedRes.ok) {
+      const claimedData = await claimedRes.json();
+      setIsClaimed(claimedData.claimed);
+    }
+  }, [username]);
+
+  const loadFullProfile = useCallback(
     async (nocache = false) => {
-      setError("");
-      const { res, data } = await fetchProfile(username, nocache);
+      const { res, data } = await fetchProfileApi(username, { nocache });
 
       if (res.status === 404 && data.code === "USER_NOT_FOUND") {
         setProfile(null);
@@ -44,24 +57,11 @@ export default function PreviewProfilePage() {
       }
 
       if (!res.ok) {
-        setProfile(null);
-        setErrorVariant("error");
-        setError(
-          data.error ?? "Something went wrong — try again in a moment."
-        );
         return false;
       }
 
       setProfile(data as PortfolioProfile);
-
-      const claimedRes = await fetch(
-        `/api/profile/claimed?username=${encodeURIComponent(username)}`
-      );
-      if (claimedRes.ok) {
-        const claimedData = await claimedRes.json();
-        setIsClaimed(claimedData.claimed);
-      }
-
+      setSyncingGroups(false);
       return true;
     },
     [username]
@@ -73,47 +73,102 @@ export default function PreviewProfilePage() {
     let cancelled = false;
 
     void (async () => {
+      setError("");
       try {
-        await loadProfile(false);
+        const { res, data } = await fetchProfileApi(username, { quick: true });
+
+        if (cancelled) return;
+
+        if (res.status === 404 && data.code === "USER_NOT_FOUND") {
+          setErrorVariant("not_found");
+          setError(data.error ?? "Roblox user not found");
+          setLoading(false);
+          return;
+        }
+
+        if (!res.ok) {
+          setErrorVariant("error");
+          setError(
+            data.error ?? "Something went wrong — try again in a moment."
+          );
+          setLoading(false);
+          return;
+        }
+
+        setProfile(data as PortfolioProfile);
+        setLoading(false);
+        setSyncingGroups(true);
+        void loadClaimed();
+
+        const fullOk = await loadFullProfile(false);
+        if (!cancelled && !fullOk) {
+          setProfile((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  groupSyncStatus: "partial",
+                  groupSyncNote:
+                    "Still syncing some group games… try Refresh stats.",
+                }
+              : prev
+          );
+        }
       } catch {
         if (!cancelled) {
           setErrorVariant("error");
           setError("Failed to connect. Try again.");
+          setLoading(false);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSyncingGroups(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [username, loadProfile]);
+  }, [username, loadFullProfile, loadClaimed]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    setSyncingGroups(true);
+    setError("");
     try {
-      await loadProfile(true);
+      const quick = await fetchProfileApi(username, { quick: true, nocache: true });
+      if (quick.res.ok) {
+        setProfile(quick.data as PortfolioProfile);
+      }
+      const fullOk = await loadFullProfile(true);
+      if (!fullOk && quick.res.ok) {
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                groupSyncStatus: "partial",
+                groupSyncNote:
+                  "Still syncing some group games… try again shortly.",
+              }
+            : prev
+        );
+      } else if (!fullOk && !quick.res.ok) {
+        setErrorVariant("error");
+        setError("Something went wrong — try again in a moment.");
+      }
+      await loadClaimed();
     } catch {
       setErrorVariant("error");
       setError("Failed to connect. Try again.");
     } finally {
       setRefreshing(false);
+      setSyncingGroups(false);
     }
   };
 
   const handleRetry = async () => {
     setRefreshing(true);
     setLoading(true);
-    try {
-      await loadProfile(true);
-    } catch {
-      setErrorVariant("error");
-      setError("Failed to connect. Try again.");
-    } finally {
-      setRefreshing(false);
-      setLoading(false);
-    }
+    await handleRefresh();
+    setLoading(false);
   };
 
   if (loading && !profile) {
@@ -136,12 +191,12 @@ export default function PreviewProfilePage() {
 
   return (
     <ProfileView
-      key={`${username}-${profile.lastUpdated}`}
+      key={`${username}-${profile.lastUpdated}-${profile.games.length}`}
       profile={profile}
       isPreview
       showClaimBanner={showClaimBanner}
-      loading={refreshing}
-      refreshing={refreshing}
+      loading={refreshing || syncingGroups}
+      refreshing={refreshing || syncingGroups}
       onRefresh={handleRefresh}
     />
   );

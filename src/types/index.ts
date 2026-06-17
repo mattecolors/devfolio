@@ -119,6 +119,8 @@ export interface PortfolioProfile {
   lastUpdated: string;
   cached: boolean;
   apiError?: boolean;
+  groupSyncStatus?: "complete" | "syncing" | "partial";
+  groupSyncNote?: string;
   slug?: string;
   isClaimed?: boolean;
 }

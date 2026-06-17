@@ -51,6 +51,10 @@ export function ProfileView({
 
   const isRefreshing = refreshing || localRefreshing;
 
+  const showGroupSyncBanner =
+    initialProfile.groupSyncStatus === "syncing" ||
+    initialProfile.groupSyncStatus === "partial";
+
   const handleShareCopied = useCallback(() => setToastVisible(true), []);
 
   const handleRefresh = useCallback(async () => {
@@ -106,6 +110,13 @@ export function ProfileView({
         <div className="relative z-10 bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-sm text-content-2">
           Roblox API is taking a nap — showing cached data · Updated{" "}
           {formatRelativeTime(profile.lastUpdated)}
+        </div>
+      )}
+
+      {showGroupSyncBanner && (
+        <div className="relative z-10 bg-info/10 border-b border-info/20 px-4 py-2.5 text-center text-sm text-content-2">
+          {initialProfile.groupSyncNote ??
+            "Syncing group games… (this can take up to 15 seconds for accounts with many groups)"}
         </div>
       )}
 

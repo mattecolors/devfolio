@@ -1,26 +1,8 @@
 import { NextResponse } from "next/server";
 import { ROLE_VERIFICATION_ENABLED } from "@/lib/group-roles";
+import { fetchGroupGamesThrottled } from "@/lib/group-games-fetch";
 
 export const maxDuration = 60;
-
-interface PageLogEntry {
-  page: number;
-  requestedUrl: string;
-  gamesInThisPage: number;
-  nextPageCursorReceived: string | null | undefined;
-  cursorIsTruthy: boolean;
-}
-
-interface GroupLogEntry {
-  groupId: number;
-  groupName: string;
-  roleName: string;
-  roleRank: number;
-  fetchSucceeded: boolean;
-  gamesReturned: number;
-  error?: string;
-  pagesFetched: number;
-}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -49,12 +31,16 @@ export async function GET(req: Request) {
 
   const userId = userData.data[0].id;
 
-  // --- User solo games pagination (exact instrumentation requested) ---
-  let allGames: { id: number; name: string; placeVisits?: number; visits?: number }[] =
-    [];
+  let allGames: { id: number; placeVisits?: number; visits?: number }[] = [];
   let cursor = "";
   let pageCount = 0;
-  const pageLog: PageLogEntry[] = [];
+  const pageLog: {
+    page: number;
+    requestedUrl: string;
+    gamesInThisPage: number;
+    nextPageCursorReceived: string | null;
+    cursorIsTruthy: boolean;
+  }[] = [];
 
   do {
     pageCount++;
@@ -77,7 +63,6 @@ export async function GET(req: Request) {
     cursor = data.nextPageCursor || "";
   } while (cursor && pageCount < 20);
 
-  // --- Group games fetch (full instrumentation, no role filtering) ---
   const groupsRes = await fetch(
     `https://groups.roblox.com/v1/users/${userId}/groups/roles`,
     { cache: "no-store" }
@@ -89,67 +74,39 @@ export async function GET(req: Request) {
     }[];
   };
 
-  const groupLog: GroupLogEntry[] = [];
+  const groupEntries = groupsData.data ?? [];
   const seenUniverseIds = new Set(allGames.map((g) => g.id));
   let groupGamesAdded = 0;
 
-  for (const entry of groupsData.data ?? []) {
-    try {
-      let groupGames: { id: number }[] = [];
-      let groupCursor = "";
-      let groupPages = 0;
+  const { results, succeeded, failed } =
+    await fetchGroupGamesThrottled(groupEntries);
 
-      do {
-        groupPages++;
-        const groupUrl = `https://games.roblox.com/v2/groups/${entry.group.id}/gamesV2?accessFilter=Public&limit=50${groupCursor ? `&cursor=${encodeURIComponent(groupCursor)}` : ""}`;
-        const groupRes = await fetch(groupUrl, { cache: "no-store" });
-        if (!groupRes.ok) {
-          throw new Error(`HTTP ${groupRes.status}`);
-        }
-        const groupPage = (await groupRes.json()) as {
-          data?: { id: number }[];
-          nextPageCursor?: string | null;
-        };
-        groupGames = [...groupGames, ...(groupPage.data || [])];
-        groupCursor = groupPage.nextPageCursor || "";
-        if (!(groupPage.data?.length)) break;
-      } while (groupCursor && groupPages < 20);
+  const perGroupLog = results.map((r) => {
+    const newCount = r.games.filter((g) => !seenUniverseIds.has(g.id)).length;
+    r.games.forEach((g) => seenUniverseIds.add(g.id));
+    groupGamesAdded += newCount;
 
-      const newCount = groupGames.filter((g) => !seenUniverseIds.has(g.id)).length;
-      groupGames.forEach((g) => seenUniverseIds.add(g.id));
-      groupGamesAdded += newCount;
+    return {
+      groupId: r.entry.group.id,
+      groupName: r.entry.group.name,
+      roleName: r.entry.role.name,
+      roleRank: r.entry.role.rank,
+      fetchSucceeded: r.succeeded,
+      gamesReturned: r.games.length,
+      newGamesBeyondSolo: newCount,
+      pagesFetched: r.pagesFetched,
+      error: r.error,
+    };
+  });
 
-      groupLog.push({
-        groupId: entry.group.id,
-        groupName: entry.group.name,
-        roleName: entry.role.name,
-        roleRank: entry.role.rank,
-        fetchSucceeded: true,
-        gamesReturned: groupGames.length,
-        pagesFetched: groupPages,
-      });
-    } catch (err) {
-      groupLog.push({
-        groupId: entry.group.id,
-        groupName: entry.group.name,
-        roleName: entry.role.name,
-        roleRank: entry.role.rank,
-        fetchSucceeded: false,
-        gamesReturned: 0,
-        pagesFetched: 0,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  }
-
-  const groupsWithGames = groupLog.filter((g) => g.gamesReturned > 0).length;
-  const groupsFailed = groupLog.filter((g) => !g.fetchSucceeded).length;
+  const groupsWithGames = perGroupLog.filter((g) => g.gamesReturned > 0).length;
 
   return NextResponse.json({
     username,
     userId,
     roleVerificationEnabledInCodebase: ROLE_VERIFICATION_ENABLED,
-    note: "Group fetch below uses NO role filtering — every membership is queried",
+    throttling: { batchSize: 5, delayMs: 400, retries: "exponential up to 3" },
+    note: "Group fetch uses throttled batches + per-request 429 retry",
 
     userSoloGames: {
       totalPagesActuallyFetched: pageCount,
@@ -162,13 +119,13 @@ export async function GET(req: Request) {
     },
 
     groupGames: {
-      totalGroupsMemberships: groupLog.length,
-      groupsFetchSucceeded: groupLog.length - groupsFailed,
-      groupsFetchFailed: groupsFailed,
+      totalGroupsMemberships: groupEntries.length,
+      groupsFetchSucceeded: succeeded,
+      groupsFetchFailed: failed,
       groupsWithAtLeastOneGame: groupsWithGames,
       uniqueGamesAddedBeyondSolo: groupGamesAdded,
       mergedTotalUniqueGames: seenUniverseIds.size,
-      perGroupLog: groupLog,
+      perGroupLog,
     },
   });
 }

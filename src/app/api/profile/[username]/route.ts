@@ -15,6 +15,7 @@ export async function GET(
   const { username } = await params;
   const url = new URL(request.url);
   const refresh = url.searchParams.get("refresh") === "true";
+  const quick = url.searchParams.get("quick") === "true";
   const nocache =
     refresh ||
     url.searchParams.get("nocache") === "true" ||
@@ -31,9 +32,6 @@ export async function GET(
     const lookup = await lookupRobloxUsername(username);
 
     if (lookup.status === "not_found") {
-      console.error(
-        `[api/profile] username confirmed not found by Roblox: ${username}`
-      );
       return NextResponse.json(
         {
           error: "Roblox user not found",
@@ -46,9 +44,6 @@ export async function GET(
 
     if (lookup.status === "error") {
       const httpStatus = lookup.httpStatus === 429 ? 429 : 503;
-      console.error(
-        `[api/profile] username lookup failed for ${username}: ${lookup.code} (${lookup.message})`
-      );
       return NextResponse.json(
         {
           error: lookupErrorMessage(lookup.code),
@@ -59,18 +54,16 @@ export async function GET(
       );
     }
 
-    if (nocache) {
+    if (nocache && !quick) {
       await invalidateUserGameCache(lookup.user.id, username);
     }
 
     const profile = await buildPortfolioProfile(username, undefined, {
-      skipCache: nocache,
+      skipCache: nocache && !quick,
+      quick,
     });
 
     if (!profile) {
-      console.error(
-        `[api/profile] profile build returned null for ${username} (user exists — likely timeout or fetch error)`
-      );
       return NextResponse.json(
         {
           error: "Something went wrong — try again in a moment.",
@@ -82,20 +75,16 @@ export async function GET(
     }
 
     console.log(
-      `[api/profile] ${username}: ${profile.games.length} games, cached=${profile.cached}, nocache=${nocache}`
-    );
-    console.log(
-      "FINAL GAME COUNT:",
-      profile.games.length,
-      "FINAL VISIT SUM:",
-      profile.games.reduce((sum, g) => sum + Number(g.visits), 0)
+      `[api/profile] ${username}: ${profile.games.length} games, ` +
+        `cached=${profile.cached}, quick=${quick}, groupSync=${profile.groupSyncStatus}`
     );
 
     return NextResponse.json(profile, {
       headers: {
-        "Cache-Control": nocache
-          ? "no-store, no-cache, must-revalidate"
-          : "public, s-maxage=1800, stale-while-revalidate=3600",
+        "Cache-Control":
+          nocache || quick
+            ? "no-store, no-cache, must-revalidate"
+            : "public, s-maxage=1800, stale-while-revalidate=3600",
       },
     });
   } catch (error) {

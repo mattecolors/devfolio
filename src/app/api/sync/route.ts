@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { syncGamesFromRoblox } from "@/lib/game-sync";
 import { triggerPendingVerifications } from "@/lib/game-verification";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /** POST — normal sync (10 min cooldown). GET ?force=true&_t=... — debug bypass. */
 export async function GET(request: Request) {
@@ -41,7 +41,16 @@ export async function GET(request: Request) {
         { status: 429 }
       );
     }
-    return NextResponse.json({ error: "Sync failed" }, { status: 500 });
+    console.error("[api/sync] GET failed:", err);
+    const detail =
+      err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json(
+      {
+        error: "Sync failed",
+        detail: process.env.NODE_ENV === "development" ? detail : undefined,
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -80,6 +89,15 @@ export async function POST(request: Request) {
         { status: 429 }
       );
     }
-    return NextResponse.json({ error: "Sync failed" }, { status: 500 });
+    console.error("[api/sync] POST failed:", err);
+    const detail =
+      err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json(
+      {
+        error: "Sync failed",
+        detail: process.env.NODE_ENV === "development" ? detail : undefined,
+      },
+      { status: 500 }
+    );
   }
 }

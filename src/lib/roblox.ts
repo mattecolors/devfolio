@@ -1479,9 +1479,15 @@ export async function fetchPortfolioGamesForUser(
   userId: number,
   username?: string
 ): Promise<PortfolioGame[]> {
+  if (username) {
+    const { fetchCompletePortfolioGames } = await import(
+      "./portfolio-chunk-sync"
+    );
+    return fetchCompletePortfolioGames(username);
+  }
+
   const pipeline: PipelineOptions = {
     skipCache: true,
-    debugUsername: username && isDebugUser(username) ? username : undefined,
   };
   const { sources } = await getAllGameSources(userId, pipeline);
   return buildPortfolioGames(sources, userId, pipeline);

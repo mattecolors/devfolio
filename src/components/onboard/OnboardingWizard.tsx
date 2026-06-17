@@ -38,7 +38,11 @@ export function OnboardingWizard({
       const res = await fetch("/api/sync", { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setSyncResult(data.error ?? "Sync failed");
+        setSyncResult(
+          data.detail
+            ? `${data.error ?? "Sync failed"} — ${data.detail}`
+            : (data.error ?? "Sync failed")
+        );
         return;
       }
       setGameCount(data.totalGames ?? gameCount);

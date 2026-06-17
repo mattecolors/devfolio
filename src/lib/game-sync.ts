@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import {
-  fetchPortfolioGamesForUser,
+  fetchCompletePortfolioGames,
+} from "@/lib/portfolio-chunk-sync";
+import {
   invalidateUserGameCache,
 } from "@/lib/roblox";
 import type { PortfolioGame } from "@/types";
@@ -62,10 +64,19 @@ export async function syncGamesFromRoblox(
 
   await invalidateUserGameCache(parseInt(robloxId, 10), robloxUsername);
 
-  const portfolioGames = await fetchPortfolioGamesForUser(
-    parseInt(robloxId, 10),
-    robloxUsername
-  );
+  let portfolioGames: PortfolioGame[];
+  try {
+    if (!robloxUsername) {
+      throw new Error("robloxUsername is required for portfolio sync");
+    }
+    portfolioGames = await fetchCompletePortfolioGames(robloxUsername);
+  } catch (err) {
+    console.error(
+      `[game-sync] fetchCompletePortfolioGames failed username=${robloxUsername}:`,
+      err
+    );
+    throw err;
+  }
 
   console.log(
     "FINAL GAME COUNT:",
@@ -90,6 +101,12 @@ export async function syncGamesFromRoblox(
         data: portfolioToDbGame(portfolioGames[i], userId, i),
       });
     }
+  }).catch((err) => {
+    console.error(
+      `[game-sync] DB write failed userId=${userId} games=${portfolioGames.length}:`,
+      err
+    );
+    throw err;
   });
 
   await setSyncLock(userId);

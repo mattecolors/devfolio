@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import type { PortfolioGame, PortfolioProfile } from "@/types";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { ProfileNotFound } from "@/components/profile/ProfileNotFound";
 import { ProfileSkeletonLayout } from "@/components/profile/ProfileSkeletonLayout";
 import { isFeaturedExample } from "@/lib/featured-examples";
 import { buildPortfolioStats } from "@/lib/visit-stats";
+import { profilePath } from "@/lib/profile-path";
 
 type ErrorVariant = "not_found" | "error";
 
@@ -55,8 +56,10 @@ async function fetchProfileApi(
 const CHUNK_MAX_RETRIES = 3;
 
 export function PreviewProfileClient() {
+  const router = useRouter();
   const params = useParams();
   const username = params.username as string;
+  const [resolvingClaim, setResolvingClaim] = useState(true);
   const [profile, setProfile] = useState<PortfolioProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,6 +70,34 @@ export function PreviewProfileClient() {
   const [errorVariant, setErrorVariant] = useState<ErrorVariant>("not_found");
   const [isClaimed, setIsClaimed] = useState(false);
   const prevStatsRef = useRef<string>("");
+
+  useEffect(() => {
+    if (!username) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/profile/claimed?username=${encodeURIComponent(username)}`
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as { claimed?: boolean; slug?: string };
+        if (!cancelled && data.claimed && data.slug) {
+          router.replace(profilePath(data.slug));
+          return;
+        }
+      } catch {
+        // continue to unclaimed preview
+      } finally {
+        if (!cancelled) setResolvingClaim(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [username, router]);
 
   const loadClaimed = useCallback(async () => {
     const claimedRes = await fetch(
@@ -170,7 +201,7 @@ export function PreviewProfileClient() {
   );
 
   useEffect(() => {
-    if (!username) return;
+    if (!username || resolvingClaim) return;
 
     let cancelled = false;
 
@@ -232,7 +263,7 @@ export function PreviewProfileClient() {
     return () => {
       cancelled = true;
     };
-  }, [username, syncGroupChunks, loadClaimed]);
+  }, [username, syncGroupChunks, loadClaimed, resolvingClaim]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -282,7 +313,7 @@ export function PreviewProfileClient() {
     setLoading(false);
   };
 
-  if (loading && !profile) {
+  if (resolvingClaim || (loading && !profile)) {
     return <ProfileSkeletonLayout />;
   }
 

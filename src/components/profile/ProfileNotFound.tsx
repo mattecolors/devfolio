@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { profilePath } from "@/lib/profile-path";
 
 interface ProfileNotFoundProps {
   username: string;
@@ -29,7 +30,7 @@ export function ProfileNotFound({
     e.preventDefault();
     const trimmed = input.trim();
     if (trimmed && /^[a-zA-Z0-9_]{3,20}$/.test(trimmed)) {
-      router.push(`/preview/${trimmed}`);
+      router.push(profilePath(trimmed));
     }
   };
 

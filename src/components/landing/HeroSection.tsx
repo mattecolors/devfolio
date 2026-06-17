@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { HeroPreviewCard } from "@/components/landing/HeroPreviewCard";
 import { BackgroundDecor } from "@/components/ui/BackgroundDecor";
 import type { HeroGameData } from "@/lib/hero-game";
+import { profilePath } from "@/lib/profile-path";
 
 interface HeroSectionProps {
   heroGame: HeroGameData;
@@ -15,8 +16,8 @@ interface HeroSectionProps {
 export function HeroSection({ heroGame }: HeroSectionProps) {
   const router = useRouter();
 
-  const goToPreview = async (username: string) => {
-    router.push(`/preview/${username}`);
+  const goToProfile = (username: string) => {
+    router.push(profilePath(username));
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -31,7 +32,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(trimmed)) {
       return;
     }
-    goToPreview(trimmed);
+    goToProfile(trimmed);
   };
 
   return (
@@ -79,7 +80,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
                   </Button>
                 </div>
                 <p className="text-xs text-content-3">
-                  Enter your Roblox username to preview your portfolio
+                  Enter your Roblox username — claimed pages open at devfolio.lol/users/you
                 </p>
               </form>
 

@@ -1,20 +1,15 @@
-import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { buildProfileFromDb, findPublicUser } from "@/lib/profile-db";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker";
+import { CanonicalSlugRedirect } from "@/components/profile/CanonicalSlugRedirect";
+import { UnclaimedProfileRedirect } from "@/components/profile/UnclaimedProfileRedirect";
 import { formatNumber } from "@/lib/utils";
 import { getAppUrl } from "@/lib/app-url";
-import { profilePath, profilePublicUrl } from "@/lib/profile-path";
+import { profilePublicUrl } from "@/lib/profile-path";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-}
-
-function canonicalSlugFor(identifier: string, userSlug: string) {
-  return identifier.toLowerCase() === userSlug.toLowerCase()
-    ? null
-    : userSlug;
 }
 
 export async function generateMetadata({
@@ -69,21 +64,17 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const user = await findPublicUser(identifier);
 
   if (!user) {
-    notFound();
-  }
-
-  const redirectSlug = canonicalSlugFor(identifier, user.slug);
-  if (redirectSlug) {
-    permanentRedirect(profilePath(redirectSlug));
+    return <UnclaimedProfileRedirect username={identifier} />;
   }
 
   const profile = await buildProfileFromDb(user.slug);
   if (!profile) {
-    notFound();
+    return <UnclaimedProfileRedirect username={identifier} />;
   }
 
   return (
     <>
+      <CanonicalSlugRedirect requested={identifier} canonical={user.slug} />
       <ProfileViewTracker slug={user.slug} />
       <ProfileView profile={profile} />
     </>

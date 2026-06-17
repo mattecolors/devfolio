@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { syncGamesFromRoblox } from "@/lib/game-sync";
 import { triggerPendingVerifications } from "@/lib/game-verification";
 
+export const maxDuration = 60;
+
 export async function POST() {
   const session = await auth();
   if (!session?.user?.id) {
@@ -19,7 +21,11 @@ export async function POST() {
   }
 
   try {
-    const result = await syncGamesFromRoblox(user.id, user.robloxId);
+    const result = await syncGamesFromRoblox(
+      user.id,
+      user.robloxId,
+      user.robloxUsername
+    );
     void triggerPendingVerifications(user.id);
     return NextResponse.json(result);
   } catch (err) {

@@ -9,12 +9,14 @@ interface MobileStatsStripProps {
   profile: PortfolioProfile;
   loading?: boolean;
   statsFlash?: boolean;
+  stickyTop?: string;
 }
 
 export function MobileStatsStrip({
   profile,
   loading = false,
   statsFlash = false,
+  stickyTop = "top-0",
 }: MobileStatsStripProps) {
   const items = [
     {
@@ -47,7 +49,9 @@ export function MobileStatsStrip({
   ];
 
   return (
-    <div className="lg:hidden sticky top-14 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-surface-raised/95 border-b border-line backdrop-blur-sm">
+    <div
+      className={`lg:hidden sticky ${stickyTop} z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-surface-raised/95 border-b border-line backdrop-blur-sm`}
+    >
       <div className="flex items-center justify-between gap-2 overflow-x-auto">
         {items.map((item) => (
           <div key={item.label} className="flex items-center gap-1.5 shrink-0">

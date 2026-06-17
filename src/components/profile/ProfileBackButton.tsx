@@ -19,7 +19,7 @@ export function ProfileBackButton({
       href="/"
       onClick={handleClick}
       className={`fixed left-4 z-50 px-3 py-1.5 rounded-lg bg-surface-raised/90 border border-line text-sm text-content-2 hover:text-content-1 backdrop-blur-sm transition-colors duration-150 ${
-        hasPreviewHeader ? "top-14" : "top-4"
+        hasPreviewHeader ? "top-3" : "top-4"
       }`}
     >
       ← DevFolio

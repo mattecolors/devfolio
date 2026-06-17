@@ -47,6 +47,9 @@ export function ProfileView({
   );
   const [toastVisible, setToastVisible] = useState(false);
   const [statsFlash, setStatsFlash] = useState(false);
+  const [localRefreshing, setLocalRefreshing] = useState(false);
+
+  const isRefreshing = refreshing || localRefreshing;
 
   const handleShareCopied = useCallback(() => setToastVisible(true), []);
 
@@ -55,6 +58,7 @@ export function ProfileView({
       onRefresh();
       return;
     }
+    setLocalRefreshing(true);
     try {
       const res = await fetch(
         `/api/profile/${encodeURIComponent(profile.robloxUsername)}?refresh=true`
@@ -67,6 +71,8 @@ export function ProfileView({
       }
     } catch {
       // ignore
+    } finally {
+      setLocalRefreshing(false);
     }
   }, [onRefresh, profile.robloxUsername]);
 
@@ -81,7 +87,7 @@ export function ProfileView({
     [profile.games, sort, filter, search, includeGroupGames]
   );
 
-  const previewHeaderOffset = isPreview ? "pt-14" : "pt-16";
+  const previewHeaderOffset = "";
 
   return (
     <ProfileThemeWrapper theme={profile.theme} className="noise-texture">
@@ -105,8 +111,9 @@ export function ProfileView({
 
       <MobileStatsStrip
         profile={profile}
-        loading={loading || refreshing}
+        loading={loading || isRefreshing}
         statsFlash={statsFlash}
+        stickyTop={isPreview ? "top-0" : "top-14"}
       />
 
       <div
@@ -116,10 +123,10 @@ export function ProfileView({
           <ProfileSidebar
             profile={profile}
             onShare={handleShareCopied}
-            loading={loading || refreshing}
+            loading={loading || isRefreshing}
             statsFlash={statsFlash}
             onRefresh={handleRefresh}
-            refreshing={refreshing}
+            refreshing={isRefreshing}
           />
 
           {profile.bio && (
@@ -134,7 +141,7 @@ export function ProfileView({
                 <h2 className="font-display font-bold text-xl text-content-1">
                   Games
                 </h2>
-                {(loading || refreshing) && (
+                {(loading || isRefreshing) && (
                   <span className="text-xs text-info animate-pulse">
                     Fetching games
                     <span className="inline-flex w-4 justify-start">
@@ -172,7 +179,7 @@ export function ProfileView({
 
             <GameGrid
               games={filteredGames}
-              loading={loading || refreshing}
+              loading={loading || isRefreshing}
               includeGroupGames={includeGroupGames}
               cardStyle={profile.theme.cardStyle}
             />

@@ -12,7 +12,7 @@ export const HERO_GAME_UNIVERSE_IDS = [
   6284583030, // Pet Simulator X
   142823291, // Murder Mystery 2
   1060560960, // Tower of Hell
-  606849621, // Jailbreak
+  245662005, // Jailbreak (universe ID — place ID is 606849621)
   286090429, // Arsenal
   189928397, // Natural Disaster Survival
   379873050, // MeepCity
@@ -105,14 +105,32 @@ async function fetchGameThumbnail(
 ): Promise<string | null> {
   if (!ALLOWED_IDS.has(universeId)) return null;
 
+  const url = `https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeId}&size=512x512&format=Png&returnPolicy=PlaceHolder`;
+
   try {
-    const res = await fetch(
-      `https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeId}&size=512x512&format=Png&returnPolicy=PlaceHolder`,
-      { headers: { Accept: "application/json" }, ...CACHE }
-    );
-    if (!res.ok) return null;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      ...CACHE,
+    });
     const json = (await res.json()) as { data?: ThumbnailEntry[] };
+    console.log(
+      `[hero-game] thumbnail API universeId=${universeId} status=${res.status} data=`,
+      JSON.stringify(json.data?.[0] ?? null)
+    );
+
+    if (!res.ok) return null;
     const entry = json.data?.[0];
+    if (entry?.imageUrl) {
+      try {
+        const hostname = new URL(entry.imageUrl).hostname;
+        console.log(
+          `[hero-game] thumbnail hostname for ${universeId}: ${hostname}`
+        );
+      } catch {
+        // ignore invalid URL
+      }
+    }
+
     if (
       entry?.targetId === universeId &&
       entry.state === "Completed" &&
@@ -121,14 +139,18 @@ async function fetchGameThumbnail(
       return entry.imageUrl;
     }
     return null;
-  } catch {
+  } catch (err) {
+    console.error(`[hero-game] thumbnail fetch failed for ${universeId}:`, err);
     return null;
   }
 }
 
+const JAILBREAK_UNIVERSE_ID = 245662005;
+const JAILBREAK_PLACE_ID = 606849621;
+
 const FALLBACK_GAME: HeroGameData = {
-  universeId: 606849621,
-  rootPlaceId: 606849621,
+  universeId: JAILBREAK_UNIVERSE_ID,
+  rootPlaceId: JAILBREAK_PLACE_ID,
   title: "Jailbreak",
   thumbnailUrl: null,
   visits: 8_000_000_000,
@@ -137,7 +159,7 @@ const FALLBACK_GAME: HeroGameData = {
   downVotes: 180_000,
   likeRatio: 93,
   genre: "Action",
-  playUrl: "https://www.roblox.com/games/606849621",
+  playUrl: `https://www.roblox.com/games/${JAILBREAK_PLACE_ID}`,
 };
 
 async function buildHeroGame(universeId: number): Promise<HeroGameData | null> {
@@ -182,8 +204,11 @@ export async function getHeroGame(): Promise<HeroGameData> {
     if (game) return game;
   }
 
-  const jailbreak = await buildHeroGame(606849621);
-  return jailbreak ?? FALLBACK_GAME;
+  const jailbreak = await buildHeroGame(JAILBREAK_UNIVERSE_ID);
+  if (jailbreak) return jailbreak;
+
+  const fallbackThumb = await fetchGameThumbnail(JAILBREAK_UNIVERSE_ID);
+  return { ...FALLBACK_GAME, thumbnailUrl: fallbackThumb };
 }
 
 export function formatHeroVisits(visits: number): string {

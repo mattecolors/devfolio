@@ -5,6 +5,8 @@ import {
   invalidateUserGameCache,
 } from "@/lib/roblox";
 
+export const maxDuration = 60;
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ username: string }> }
@@ -23,7 +25,7 @@ export async function GET(
     if (refresh) {
       const user = await getUserByUsername(username);
       if (user) {
-        await invalidateUserGameCache(user.id);
+        await invalidateUserGameCache(user.id, username);
       }
     }
 

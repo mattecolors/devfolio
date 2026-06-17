@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { cacheGet, cacheSet } from "@/lib/cache";
-import { fetchPortfolioGamesForUser } from "@/lib/roblox";
+import {
+  fetchPortfolioGamesForUser,
+  invalidateUserGameCache,
+} from "@/lib/roblox";
 import type { PortfolioGame } from "@/types";
 import { mapGenre } from "@/lib/genres";
 
@@ -44,13 +47,22 @@ function portfolioToDbGame(
   };
 }
 
-export async function syncGamesFromRoblox(userId: string, robloxId: string) {
+export async function syncGamesFromRoblox(
+  userId: string,
+  robloxId: string,
+  robloxUsername?: string
+) {
   const can = await canSync(userId);
   if (!can) {
     throw new Error("RATE_LIMITED");
   }
 
-  const portfolioGames = await fetchPortfolioGamesForUser(parseInt(robloxId, 10));
+  await invalidateUserGameCache(parseInt(robloxId, 10), robloxUsername);
+
+  const portfolioGames = await fetchPortfolioGamesForUser(
+    parseInt(robloxId, 10),
+    robloxUsername
+  );
   const existing = await prisma.game.findMany({
     where: { userId },
     select: { universeId: true, sortOrder: true, isVisible: true },

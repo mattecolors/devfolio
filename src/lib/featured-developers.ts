@@ -7,13 +7,13 @@ const ROBLOX_HEADERS = {
 
 export const FEATURED_PROFILES_META = [
   {
-    username: "Defaultio",
-    displayName: "Defaultio",
-    tagline: "Creator of Farming and Friends",
-    visits: "500M+",
-    letter: "D",
-    avatarBg: "#7c3aed",
-    gameFallbackColors: ["#6d28d9", "#7c3aed", "#8b5cf6"],
+    username: "Roblox",
+    displayName: "Roblox",
+    tagline: "The official Roblox account",
+    visits: "10B+",
+    letter: "R",
+    avatarBg: "#e11d48",
+    gameFallbackColors: ["#be123c", "#e11d48", "#f43f5e"],
   },
   {
     username: "asimo3089",
@@ -25,6 +25,60 @@ export const FEATURED_PROFILES_META = [
     gameFallbackColors: ["#1d4ed8", "#2563eb", "#3b82f6"],
   },
   {
+    username: "NewFissy",
+    displayName: "NewFissy",
+    tagline: "Co-creator of Adopt Me!",
+    visits: "40B+",
+    letter: "N",
+    avatarBg: "#ec4899",
+    gameFallbackColors: ["#db2777", "#ec4899", "#f472b6"],
+  },
+  {
+    username: "Wolfpaq",
+    displayName: "Wolfpaq",
+    tagline: "Creator of Brookhaven RP",
+    visits: "50B+",
+    letter: "W",
+    avatarBg: "#22c55e",
+    gameFallbackColors: ["#16a34a", "#22c55e", "#4ade80"],
+  },
+  {
+    username: "callmehbob",
+    displayName: "callmehbob",
+    tagline: "Creator of Royale High",
+    visits: "10B+",
+    letter: "C",
+    avatarBg: "#a855f7",
+    gameFallbackColors: ["#9333ea", "#a855f7", "#c084fc"],
+  },
+  {
+    username: "Nikilis",
+    displayName: "Nikilis",
+    tagline: "Creator of Murder Mystery 2",
+    visits: "15B+",
+    letter: "N",
+    avatarBg: "#dc2626",
+    gameFallbackColors: ["#b91c1c", "#dc2626", "#ef4444"],
+  },
+  {
+    username: "coeptus",
+    displayName: "coeptus",
+    tagline: "Creator of Welcome to Bloxburg",
+    visits: "10B+",
+    letter: "C",
+    avatarBg: "#0ea5e9",
+    gameFallbackColors: ["#0284c7", "#0ea5e9", "#38bdf8"],
+  },
+  {
+    username: "Preston",
+    displayName: "Preston",
+    tagline: "Founder of BIG Games — Pet Simulator",
+    visits: "20B+",
+    letter: "P",
+    avatarBg: "#f59e0b",
+    gameFallbackColors: ["#d97706", "#f59e0b", "#fbbf24"],
+  },
+  {
     username: "Stickmasterluke",
     displayName: "Stickmasterluke",
     tagline: "Creator of Natural Disaster Survival",
@@ -32,6 +86,150 @@ export const FEATURED_PROFILES_META = [
     letter: "S",
     avatarBg: "#059669",
     gameFallbackColors: ["#047857", "#059669", "#10b981"],
+  },
+  {
+    username: "alexnewtron",
+    displayName: "alexnewtron",
+    tagline: "Creator of MeepCity",
+    visits: "5B+",
+    letter: "A",
+    avatarBg: "#06b6d4",
+    gameFallbackColors: ["#0891b2", "#06b6d4", "#22d3ee"],
+  },
+  {
+    username: "Defaultio",
+    displayName: "Defaultio",
+    tagline: "Creator of Farming and Friends",
+    visits: "500M+",
+    letter: "D",
+    avatarBg: "#7c3aed",
+    gameFallbackColors: ["#6d28d9", "#7c3aed", "#8b5cf6"],
+  },
+  {
+    username: "badcc",
+    displayName: "badcc",
+    tagline: "Founder of Mad Studio — Tower of Hell",
+    visits: "20B+",
+    letter: "B",
+    avatarBg: "#f97316",
+    gameFallbackColors: ["#ea580c", "#f97316", "#fb923c"],
+  },
+  {
+    username: "Gusmanak",
+    displayName: "Gusmanak",
+    tagline: "Creator of Apocalypse Rising",
+    visits: "500M+",
+    letter: "G",
+    avatarBg: "#78716c",
+    gameFallbackColors: ["#57534e", "#78716c", "#a8a29e"],
+  },
+  {
+    username: "JandelR6",
+    displayName: "JandelR6",
+    tagline: "Creator of Grow a Garden",
+    visits: "5B+",
+    letter: "J",
+    avatarBg: "#84cc16",
+    gameFallbackColors: ["#65a30d", "#84cc16", "#a3e635"],
+  },
+  {
+    username: "litozinnamon",
+    displayName: "litozinnamon",
+    tagline: "Co-creator of Phantom Forces",
+    visits: "3B+",
+    letter: "L",
+    avatarBg: "#64748b",
+    gameFallbackColors: ["#475569", "#64748b", "#94a3b8"],
+  },
+  {
+    username: "Beeism",
+    displayName: "Beeism",
+    tagline: "Creator of Dress to Impress",
+    visits: "2B+",
+    letter: "B",
+    avatarBg: "#f472b6",
+    gameFallbackColors: ["#ec4899", "#f472b6", "#f9a8d4"],
+  },
+  {
+    username: "Dued1",
+    displayName: "Dued1",
+    tagline: "Creator of Work at a Pizza Place",
+    visits: "2B+",
+    letter: "D",
+    avatarBg: "#ef4444",
+    gameFallbackColors: ["#dc2626", "#ef4444", "#f87171"],
+  },
+  {
+    username: "shedletsky",
+    displayName: "shedletsky",
+    tagline: "Classic Roblox legend",
+    visits: "1B+",
+    letter: "S",
+    avatarBg: "#6366f1",
+    gameFallbackColors: ["#4f46e5", "#6366f1", "#818cf8"],
+  },
+  {
+    username: "Bethink",
+    displayName: "Bethink",
+    tagline: "Creator of Sword Fight on the Heights",
+    visits: "500M+",
+    letter: "B",
+    avatarBg: "#14b8a6",
+    gameFallbackColors: ["#0d9488", "#14b8a6", "#2dd4bf"],
+  },
+  {
+    username: "Loleris",
+    displayName: "Loleris",
+    tagline: "Creator of Flee the Facility",
+    visits: "1B+",
+    letter: "L",
+    avatarBg: "#8b5cf6",
+    gameFallbackColors: ["#7c3aed", "#8b5cf6", "#a78bfa"],
+  },
+  {
+    username: "Quenty",
+    displayName: "Quenty",
+    tagline: "Legendary Roblox open-source developer",
+    visits: "500M+",
+    letter: "Q",
+    avatarBg: "#3b82f6",
+    gameFallbackColors: ["#2563eb", "#3b82f6", "#60a5fa"],
+  },
+  {
+    username: "EgoMoose",
+    displayName: "EgoMoose",
+    tagline: "Creator of Flee the Facility & innovative mechanics",
+    visits: "1B+",
+    letter: "E",
+    avatarBg: "#10b981",
+    gameFallbackColors: ["#059669", "#10b981", "#34d399"],
+  },
+  {
+    username: "Crazay3",
+    displayName: "Crazay3",
+    tagline: "Creator of Arsenal",
+    visits: "5B+",
+    letter: "C",
+    avatarBg: "#eab308",
+    gameFallbackColors: ["#ca8a04", "#eab308", "#facc15"],
+  },
+  {
+    username: "LordJDuff",
+    displayName: "LordJDuff",
+    tagline: "Creator of Deepwoken",
+    visits: "500M+",
+    letter: "L",
+    avatarBg: "#1e3a5f",
+    gameFallbackColors: ["#172554", "#1e3a5f", "#1d4ed8"],
+  },
+  {
+    username: "GamerRobot",
+    displayName: "GamerRobot",
+    tagline: "Creator of Blox Fruits",
+    visits: "10B+",
+    letter: "G",
+    avatarBg: "#2563eb",
+    gameFallbackColors: ["#1d4ed8", "#2563eb", "#3b82f6"],
   },
 ] as const;
 
@@ -163,8 +361,13 @@ async function fetchGameIcons(
   return map;
 }
 
-export async function getFeaturedDevelopers(): Promise<FeaturedDeveloper[]> {
-  const usernames = FEATURED_PROFILES_META.map((p) => p.username);
+export async function getFeaturedDevelopers(
+  limit?: number
+): Promise<FeaturedDeveloper[]> {
+  const meta = limit
+    ? FEATURED_PROFILES_META.slice(0, limit)
+    : [...FEATURED_PROFILES_META];
+  const usernames = meta.map((p) => p.username);
 
   let userIdByUsername = new Map<string, number>();
 
@@ -189,14 +392,14 @@ export async function getFeaturedDevelopers(): Promise<FeaturedDeveloper[]> {
     // continue with letter/game fallbacks
   }
 
-  const userIds = FEATURED_PROFILES_META.map(
+  const userIds = meta.map(
     (p) => userIdByUsername.get(p.username.toLowerCase()) ?? 0
   ).filter((id) => id > 0);
 
   const avatarMap = await fetchAvatars(userIds);
 
   const gameIdsByUser = await Promise.all(
-    FEATURED_PROFILES_META.map(async (profile) => {
+    meta.map(async (profile) => {
       const userId = userIdByUsername.get(profile.username.toLowerCase());
       if (!userId) return [] as number[];
       return fetchTopGameIds(userId);
@@ -206,7 +409,7 @@ export async function getFeaturedDevelopers(): Promise<FeaturedDeveloper[]> {
   const allGameIds = [...new Set(gameIdsByUser.flat())];
   const gameIconMap = await fetchGameIcons(allGameIds);
 
-  return FEATURED_PROFILES_META.map((profile, i) => {
+  return meta.map((profile, i) => {
     const userId = userIdByUsername.get(profile.username.toLowerCase());
     const avatarUrl = userId ? (avatarMap.get(userId) ?? null) : null;
     const gameIds = gameIdsByUser[i] ?? [];

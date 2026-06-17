@@ -47,6 +47,7 @@ export default async function DashboardSettingsPage() {
       <SettingsEditor
         initialSlug={user.slug}
         initialIsPublic={user.isPublic}
+        displayName={user.displayName}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import { FeaturedProfileCard } from "@/components/landing/FeaturedProfileCard";
 import { getFeaturedDevelopers } from "@/lib/featured-developers";
 
 export async function FeaturedProfiles() {
-  const profiles = await getFeaturedDevelopers();
+  const profiles = await getFeaturedDevelopers(3);
 
   return (
     <section className="py-10 sm:py-12 px-4 sm:px-6 border-b border-line">

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { CustomizeLivePreview } from "@/components/dashboard/CustomizeLivePreview";
 import { THEME_PRESETS } from "@/lib/theme";
 import { profilePath } from "@/lib/profile-path";
 import type { LayoutType, CardStyle, FontPair, ProfileTheme } from "@/types";
@@ -83,10 +83,6 @@ export function CustomizeEditor({
   };
 
   const presetKey = (theme as { preset?: string }).preset ?? theme.accentPreset;
-  const bgColor =
-    (theme as { bgColor?: string }).bgColor ??
-    THEME_PRESETS[presetKey as keyof typeof THEME_PRESETS]?.bgColor ??
-    "#09090b";
 
   return (
     <div className="grid lg:grid-cols-2 gap-8">
@@ -255,55 +251,14 @@ export function CustomizeEditor({
         <p className="text-xs text-content-3 mb-3 uppercase tracking-wider">
           Live preview
         </p>
-        <div
-          className="rounded-xl border border-line overflow-hidden"
-          style={{ backgroundColor: bgColor, color: theme.accentColor }}
-        >
-          <div className="p-6">
-            <div className="flex items-center gap-3 mb-4">
-              {avatarUrl && (
-                <Image
-                  src={avatarUrl}
-                  alt=""
-                  width={48}
-                  height={48}
-                  className="rounded-full"
-                />
-              )}
-              <div>
-                <p className="font-display font-bold text-lg" style={{ color: bgColor === "#f8f8fc" ? "#09090b" : "#fafafa" }}>
-                  {displayName}
-                </p>
-                <p className="text-xs opacity-70">devfolio.lol/users/{slug}</p>
-              </div>
-            </div>
-            {tagline && (
-              <p className="text-sm opacity-80 mb-3" style={{ color: bgColor === "#f8f8fc" ? "#52525b" : "#a1a1aa" }}>
-                {tagline}
-              </p>
-            )}
-            <div
-              className="rounded-lg p-3 mb-2"
-              style={{
-                backgroundColor:
-                  theme.cardStyle === "glass"
-                    ? "rgba(255,255,255,0.05)"
-                    : bgColor === "#f8f8fc"
-                      ? "#fff"
-                      : "#18181b",
-                border: `1px solid ${theme.accentColor}33`,
-              }}
-            >
-              <div className="h-20 rounded bg-black/20 mb-2" />
-              <p className="text-sm font-medium" style={{ color: bgColor === "#f8f8fc" ? "#09090b" : "#fafafa" }}>
-                Sample Game
-              </p>
-              <p className="text-xs" style={{ color: theme.accentColor }}>
-                Verified ✓
-              </p>
-            </div>
-          </div>
-        </div>
+        <CustomizeLivePreview
+          theme={theme}
+          bio={bio}
+          tagline={tagline}
+          slug={slug}
+          avatarUrl={avatarUrl}
+          displayName={displayName}
+        />
         <Link
           href={profilePath(slug)}
           className="text-sm text-accent mt-3 inline-block hover:underline"

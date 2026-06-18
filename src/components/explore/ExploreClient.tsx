@@ -149,7 +149,11 @@ export function ExploreClient({ featured }: ExploreClientProps) {
                   </p>
                 </div>
               </div>
-              <p className="text-[11px] text-content-3">{f.visits} visits</p>
+              <p className="text-[11px] text-content-3">
+                {f.visits === "Official"
+                  ? "Official account"
+                  : `${f.visits} visits`}
+              </p>
             </Link>
           ))}
         </div>

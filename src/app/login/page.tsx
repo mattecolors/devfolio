@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -27,7 +27,6 @@ function LoginPageFallback() {
 }
 
 function LoginPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { status } = useSession();
   const [mode, setMode] = useState<"oauth" | "bio">("oauth");
@@ -40,8 +39,11 @@ function LoginPageContent() {
   useEffect(() => {
     if (status !== "authenticated") return;
     const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
-    router.replace(callbackUrl.startsWith("/") ? callbackUrl : "/dashboard");
-  }, [status, searchParams, router]);
+    const dest = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard";
+    // Full navigation avoids client-side redirect loops when middleware
+    // and the client session are briefly out of sync.
+    window.location.assign(dest);
+  }, [status, searchParams]);
 
   useEffect(() => {
     const authError = searchParams.get("error");

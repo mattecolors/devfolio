@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { Footer } from "@/components/landing/Footer";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardLayout({
   children,
 }: {
@@ -10,6 +12,7 @@ export default async function DashboardLayout({
 }) {
   const session = await auth();
   if (!session?.user) {
+    console.warn("[dashboard/layout] no session — redirecting to login");
     redirect("/login");
   }
 

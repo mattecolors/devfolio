@@ -84,6 +84,55 @@ export async function upsertRobloxUser(input: {
   });
 }
 
+/** Applies hardcoded owner rules and persists role corrections (e.g. zump4). */
+async function syncEffectiveUserRole(userId: string): Promise<UserRole | undefined> {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      role: true,
+      robloxUsername: true,
+      slug: true,
+      displayName: true,
+      avatarUrl: true,
+    },
+  });
+  if (!dbUser) return undefined;
+
+  const effectiveRole = resolveUserRole(
+    dbUser.robloxUsername,
+    dbUser.role as UserRole
+  );
+
+  if (effectiveRole !== dbUser.role) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { role: effectiveRole },
+    });
+  }
+
+  return effectiveRole;
+}
+
+function applyUserToToken(
+  token: Record<string, unknown>,
+  dbUser: {
+    id: string;
+    slug: string;
+    robloxUsername: string;
+    displayName: string;
+    avatarUrl: string;
+    role: string;
+  }
+) {
+  token.id = dbUser.id;
+  token.slug = dbUser.slug;
+  token.robloxUsername = dbUser.robloxUsername;
+  token.displayName = dbUser.displayName;
+  token.avatarUrl = dbUser.avatarUrl;
+  token.role = dbUser.role;
+}
+
 async function assertUserCanSignIn(userId: string): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -240,36 +289,32 @@ export const authConfig: NextAuthConfig = {
           where: { robloxId: p.sub },
         });
         if (dbUser) {
-          token.id = dbUser.id;
-          token.slug = dbUser.slug;
-          token.robloxUsername = dbUser.robloxUsername;
-          token.displayName = dbUser.displayName;
-          token.avatarUrl = dbUser.avatarUrl;
-          token.role = dbUser.role;
+          const role = await syncEffectiveUserRole(dbUser.id);
+          applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
         }
       } else if (user?.id) {
+        const role = await syncEffectiveUserRole(user.id);
         const dbUser = await prisma.user.findUnique({
           where: { id: user.id },
         });
         if (dbUser) {
-          token.id = dbUser.id;
-          token.slug = dbUser.slug;
-          token.robloxUsername = dbUser.robloxUsername;
-          token.displayName = dbUser.displayName;
-          token.avatarUrl = dbUser.avatarUrl;
-          token.role = dbUser.role;
+          applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
         }
       } else if (token.id) {
+        const role = await syncEffectiveUserRole(token.id as string);
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { role: true, slug: true, robloxUsername: true, displayName: true, avatarUrl: true },
+          select: {
+            id: true,
+            role: true,
+            slug: true,
+            robloxUsername: true,
+            displayName: true,
+            avatarUrl: true,
+          },
         });
         if (dbUser) {
-          token.role = dbUser.role;
-          token.slug = dbUser.slug;
-          token.robloxUsername = dbUser.robloxUsername;
-          token.displayName = dbUser.displayName;
-          token.avatarUrl = dbUser.avatarUrl;
+          applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
         }
       }
       return token;

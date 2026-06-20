@@ -5,9 +5,14 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /** Supabase session pooler allows ~15 clients — cap each Prisma instance at 1. */
-function resolveDatabaseUrl(): string {
-  const raw = process.env.DATABASE_URL;
-  if (!raw) return "";
+function resolveDatabaseUrl(): string | undefined {
+  const raw = process.env.DATABASE_URL?.trim();
+  if (!raw) return undefined;
+
+  // Prisma Accelerate / Data Proxy URLs must not be modified.
+  if (raw.startsWith("prisma+") || raw.startsWith("prisma://")) {
+    return raw;
+  }
 
   let url = raw;
   if (!url.includes("connection_limit=")) {
@@ -19,13 +24,15 @@ function resolveDatabaseUrl(): string {
   return url;
 }
 
+const resolvedDatabaseUrl = resolveDatabaseUrl();
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-    datasources: {
-      db: { url: resolveDatabaseUrl() },
-    },
+    ...(resolvedDatabaseUrl
+      ? { datasources: { db: { url: resolvedDatabaseUrl } } }
+      : {}),
   });
 
 globalForPrisma.prisma = prisma;

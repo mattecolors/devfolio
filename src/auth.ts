@@ -4,7 +4,7 @@ import type { OIDCConfig } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import { getUserByUsername } from "@/lib/roblox";
-import { getAppUrl } from "@/lib/app-url";
+import { getAuthUrl, logAuthEnvStatus } from "@/lib/auth-url";
 import { authConfig as edgeAuthConfig } from "@/auth.config";
 import {
   isUserBanned,
@@ -158,33 +158,39 @@ async function assertUserCanSignIn(userId: string): Promise<boolean> {
   return true;
 }
 
-const robloxProvider: OIDCConfig<RobloxProfile> = {
-  id: "roblox",
-  name: "Roblox",
-  type: "oidc" as const,
-  issuer: "https://apis.roblox.com/oauth/",
-  clientId: process.env.ROBLOX_CLIENT_ID,
-  clientSecret: process.env.ROBLOX_CLIENT_SECRET,
-  checks: ["pkce", "state"],
-  authorization: {
-    params: { scope: "openid profile" },
-  },
-  profile(profile: RobloxProfile) {
-    const username =
-      profile.preferred_username ?? profile.nickname ?? profile.name ?? "user";
-    return {
-      id: profile.sub,
-      name: profile.nickname ?? username,
-      email: `${profile.sub}@roblox.oauth`,
-      image: profile.picture ?? "",
-    };
-  },
-};
+const robloxClientId = process.env.ROBLOX_CLIENT_ID;
+const robloxClientSecret = process.env.ROBLOX_CLIENT_SECRET;
+
+const robloxProvider: OIDCConfig<RobloxProfile> | null =
+  robloxClientId && robloxClientSecret
+    ? {
+        id: "roblox",
+        name: "Roblox",
+        type: "oidc" as const,
+        issuer: "https://apis.roblox.com/oauth/",
+        clientId: robloxClientId,
+        clientSecret: robloxClientSecret,
+        checks: ["pkce", "state"],
+        authorization: {
+          params: { scope: "openid profile" },
+        },
+        profile(profile: RobloxProfile) {
+          const username =
+            profile.preferred_username ?? profile.nickname ?? profile.name ?? "user";
+          return {
+            id: profile.sub,
+            name: profile.nickname ?? username,
+            email: `${profile.sub}@roblox.oauth`,
+            image: profile.picture ?? "",
+          };
+        },
+      }
+    : null;
 
 const fullAuthConfig: NextAuthConfig = {
   ...edgeAuthConfig,
   providers: [
-    robloxProvider,
+    ...(robloxProvider ? [robloxProvider] : []),
     Credentials({
       id: "bio-verify",
       name: "Bio Verification",
@@ -320,8 +326,20 @@ const fullAuthConfig: NextAuthConfig = {
   debug: process.env.NODE_ENV === "development",
 };
 
+logAuthEnvStatus();
+
+if (!robloxProvider) {
+  console.error(
+    "[auth] Roblox OAuth provider disabled — set ROBLOX_CLIENT_ID and ROBLOX_CLIENT_SECRET"
+  );
+}
+
+// Pin AUTH_URL when not explicitly set so OAuth state/callbacks match the deployment origin.
 if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
-  process.env.AUTH_URL = getAppUrl();
+  const resolved = getAuthUrl();
+  if (resolved) {
+    process.env.AUTH_URL = resolved;
+  }
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth(fullAuthConfig);

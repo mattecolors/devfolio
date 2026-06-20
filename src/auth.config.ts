@@ -6,7 +6,6 @@ import NextAuth from "next-auth";
  * or its import chain. Middleware must use edgeAuth from here only.
  */
 export const authConfig = {
-  secret: process.env.AUTH_SECRET,
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60,
@@ -14,6 +13,7 @@ export const authConfig = {
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   providers: [],
   callbacks: {

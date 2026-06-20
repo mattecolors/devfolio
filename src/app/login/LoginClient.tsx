@@ -28,6 +28,10 @@ export function LoginClient({ authError }: LoginClientProps) {
       setError(
         "Your account has been suspended. Contact support if you believe this is a mistake."
       );
+    } else if (authError === "Configuration") {
+      setError(
+        "Auth is misconfigured on the server. On Vercel, set AUTH_SECRET, ROBLOX_CLIENT_ID, ROBLOX_CLIENT_SECRET, and DATABASE_URL for this deployment environment. For preview deploys, also add the preview URL as a Roblox OAuth redirect, or use bio verification."
+      );
     } else if (authError === "SessionInvalid") {
       setError(
         "Your session was invalid and has been cleared. Please sign in again."

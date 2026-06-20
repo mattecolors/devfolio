@@ -1,5 +1,11 @@
-import { prisma } from "@/lib/prisma";
-import { DEFAULT_THEME, type PortfolioGame, type PortfolioProfile, type ProfileTheme } from "@/types";
+import { cache } from "react";
+import { prisma, withDbRetry } from "@/lib/prisma";
+import {
+  DEFAULT_THEME,
+  type PortfolioGame,
+  type PortfolioProfile,
+  type ProfileTheme,
+} from "@/types";
 import { getMemberSinceYear, getAccountAge } from "@/lib/utils";
 import { getUserById } from "@/lib/roblox";
 import { buildPortfolioStats } from "@/lib/visit-stats";
@@ -77,60 +83,71 @@ const publicUserInclude = {
   },
 };
 
-export async function findRegisteredUser(identifier: string) {
+export type PublicUserRecord = NonNullable<
+  Awaited<ReturnType<typeof findPublicUserUncached>>
+>;
+
+async function findRegisteredUserUncached(identifier: string) {
   const trimmed = identifier.trim();
   if (!trimmed) return null;
 
-  return prisma.user.findFirst({
-    where: {
-      OR: [
-        { slug: { equals: trimmed, mode: "insensitive" } },
-        { robloxUsername: { equals: trimmed, mode: "insensitive" } },
-      ],
-    },
-    select: { id: true, slug: true, robloxUsername: true },
-  });
+  return withDbRetry(() =>
+    prisma.user.findFirst({
+      where: {
+        OR: [
+          { slug: { equals: trimmed, mode: "insensitive" } },
+          { robloxUsername: { equals: trimmed, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true, slug: true, robloxUsername: true },
+    })
+  );
 }
 
-export async function findPublicUser(identifier: string) {
+async function findPublicUserUncached(identifier: string) {
   const trimmed = identifier.trim();
   if (!trimmed) return null;
 
-  return prisma.user.findFirst({
-    where: {
-      isPublic: true,
-      OR: [
-        { slug: { equals: trimmed, mode: "insensitive" } },
-        { robloxUsername: { equals: trimmed, mode: "insensitive" } },
-      ],
-    },
-    include: publicUserInclude,
-  });
+  return withDbRetry(() =>
+    prisma.user.findFirst({
+      where: {
+        isPublic: true,
+        OR: [
+          { slug: { equals: trimmed, mode: "insensitive" } },
+          { robloxUsername: { equals: trimmed, mode: "insensitive" } },
+        ],
+      },
+      include: publicUserInclude,
+    })
+  );
 }
+
+/** Deduped per request — generateMetadata + page share one query. */
+export const findRegisteredUser = cache(findRegisteredUserUncached);
+export const findPublicUser = cache(findPublicUserUncached);
 
 export async function getUserBySlug(slug: string) {
   return findPublicUser(slug);
 }
 
 export async function isUsernameClaimed(username: string): Promise<boolean> {
-  const user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { robloxUsername: { equals: username, mode: "insensitive" } },
-        { slug: { equals: username, mode: "insensitive" } },
-      ],
-    },
-    select: { id: true },
-  });
+  const user = await withDbRetry(() =>
+    prisma.user.findFirst({
+      where: {
+        OR: [
+          { robloxUsername: { equals: username, mode: "insensitive" } },
+          { slug: { equals: username, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true },
+    })
+  );
   return !!user;
 }
 
-export async function buildProfileFromDb(
-  identifier: string
-): Promise<PortfolioProfile | null> {
-  const user = await findPublicUser(identifier);
-  if (!user) return null;
-
+export async function buildProfileFromUser(
+  user: PublicUserRecord
+): Promise<PortfolioProfile> {
   const theme = parseTheme(user.theme);
   const socialLinks =
     (user.socialLinks as ProfileTheme["socialLinks"]) ?? theme.socialLinks;
@@ -190,6 +207,14 @@ export async function buildProfileFromDb(
   };
 }
 
+export async function buildProfileFromDb(
+  identifier: string
+): Promise<PortfolioProfile | null> {
+  const user = await findPublicUser(identifier);
+  if (!user) return null;
+  return buildProfileFromUser(user);
+}
+
 export async function recordProfileView(
   identifier: string,
   viewerUserId?: string
@@ -198,7 +223,9 @@ export async function recordProfileView(
   if (!user) return;
   if (viewerUserId && viewerUserId === user.id) return;
 
-  await prisma.profileView.create({ data: { userId: user.id } });
+  await withDbRetry(() =>
+    prisma.profileView.create({ data: { userId: user.id } })
+  );
 }
 
 export async function getProfileViewStats(userId: string) {
@@ -206,15 +233,13 @@ export async function getProfileViewStats(userId: string) {
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-  const [week, month, all] = await Promise.all([
-    prisma.profileView.count({
-      where: { userId, viewedAt: { gte: weekAgo } },
-    }),
-    prisma.profileView.count({
-      where: { userId, viewedAt: { gte: monthAgo } },
-    }),
-    prisma.profileView.count({ where: { userId } }),
-  ]);
+  const week = await prisma.profileView.count({
+    where: { userId, viewedAt: { gte: weekAgo } },
+  });
+  const month = await prisma.profileView.count({
+    where: { userId, viewedAt: { gte: monthAgo } },
+  });
+  const all = await prisma.profileView.count({ where: { userId } });
 
   return { week, month, all };
 }

@@ -80,11 +80,16 @@ export async function queueResyncForGroup(groupId: string): Promise<number> {
     select: { id: true, robloxId: true, robloxUsername: true },
   });
 
-  return enqueueUserResyncs(
-    users.map((u) => ({
-      userId: u.id,
-      robloxId: u.robloxId,
-      robloxUsername: u.robloxUsername,
-    }))
-  );
+  const jobs = users.map((u) => ({
+    userId: u.id,
+    robloxId: u.robloxId,
+    robloxUsername: u.robloxUsername,
+  }));
+
+  // Defer so profile lookups and admin navigation aren't starved by resyncs.
+  setTimeout(() => {
+    enqueueUserResyncs(jobs);
+  }, 15_000);
+
+  return jobs.length;
 }

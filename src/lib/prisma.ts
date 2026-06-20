@@ -4,11 +4,53 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
+/** Supabase session pooler allows ~15 clients — cap each Prisma instance at 1. */
+function resolveDatabaseUrl(): string {
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return "";
+
+  let url = raw;
+  if (!url.includes("connection_limit=")) {
+    url += `${url.includes("?") ? "&" : "?"}connection_limit=1`;
+  }
+  if (url.includes(":6543") && !url.includes("pgbouncer=")) {
+    url += "&pgbouncer=true";
+  }
+  return url;
+}
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    datasources: {
+      db: { url: resolveDatabaseUrl() },
+    },
   });
 
-// Reuse a single client in serverless — prevents connection exhaustion per request.
 globalForPrisma.prisma = prisma;
+
+export function isPoolExhaustedError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return (
+    message.includes("EMAXCONNSESSION") ||
+    message.includes("max clients reached")
+  );
+}
+
+export async function withDbRetry<T>(
+  fn: () => Promise<T>,
+  retries = 5
+): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (!isPoolExhaustedError(err) || attempt === retries) throw err;
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}

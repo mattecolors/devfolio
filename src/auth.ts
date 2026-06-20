@@ -5,6 +5,11 @@ import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import { getUserByUsername } from "@/lib/roblox";
 import { getAppUrl } from "@/lib/app-url";
+import {
+  isUserBanned,
+  resolveUserRole,
+  type UserRole,
+} from "@/lib/admin-auth";
 
 interface RobloxProfile {
   sub: string;
@@ -33,10 +38,16 @@ export async function upsertRobloxUser(input: {
   robloxUsername: string;
   displayName: string;
   avatarUrl: string;
+  lastKnownIp?: string;
 }) {
   const existing = await prisma.user.findUnique({
     where: { robloxId: input.robloxId },
   });
+
+  const role = resolveUserRole(
+    input.robloxUsername,
+    existing?.role as UserRole | undefined
+  );
 
   if (existing) {
     return prisma.user.update({
@@ -47,6 +58,8 @@ export async function upsertRobloxUser(input: {
         avatarUrl: input.avatarUrl,
         image: input.avatarUrl,
         name: input.displayName,
+        role,
+        ...(input.lastKnownIp ? { lastKnownIp: input.lastKnownIp } : {}),
       },
     });
   }
@@ -63,10 +76,40 @@ export async function upsertRobloxUser(input: {
       name: input.displayName,
       email: `${input.robloxId}@roblox.oauth`,
       slug,
+      role,
       theme: {},
       socialLinks: {},
+      ...(input.lastKnownIp ? { lastKnownIp: input.lastKnownIp } : {}),
     },
   });
+}
+
+async function assertUserCanSignIn(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      bannedUntil: true,
+      banPermanent: true,
+      banReason: true,
+      lastKnownIp: true,
+    },
+  });
+  if (!user) return false;
+  if (isUserBanned(user)) return false;
+
+  if (user.lastKnownIp) {
+    const ipBan = await prisma.ipBan.findUnique({
+      where: { ip: user.lastKnownIp },
+    });
+    if (ipBan) {
+      const active =
+        ipBan.banPermanent ||
+        (ipBan.bannedUntil !== null && ipBan.bannedUntil > new Date());
+      if (active) return false;
+    }
+  }
+
+  return true;
 }
 
 const robloxProvider: OIDCConfig<RobloxProfile> = {
@@ -145,6 +188,10 @@ export const authConfig: NextAuthConfig = {
           avatarUrl,
         });
 
+        if (!(await assertUserCanSignIn(user.id))) {
+          return null;
+        }
+
         await prisma.bioVerification.delete({ where: { id: pending.id } });
 
         return {
@@ -160,21 +207,28 @@ export const authConfig: NextAuthConfig = {
     signIn: "/login",
   },
   callbacks: {
-    async signIn({ account, profile }) {
+    async signIn({ account, profile, user }) {
       if (account?.provider === "roblox" && profile) {
         const p = profile as RobloxProfile;
         const username =
           p.preferred_username ?? p.nickname ?? p.name ?? "user";
         try {
-          await upsertRobloxUser({
+          const dbUser = await upsertRobloxUser({
             robloxId: p.sub,
             robloxUsername: username,
             displayName: p.nickname ?? username,
             avatarUrl: p.picture ?? "",
           });
+          if (!(await assertUserCanSignIn(dbUser.id))) {
+            return "/login?error=AccountSuspended";
+          }
         } catch (err) {
           console.error("[auth] signIn roblox upsertRobloxUser failed:", err);
           return false;
+        }
+      } else if (user?.id) {
+        if (!(await assertUserCanSignIn(user.id))) {
+          return "/login?error=AccountSuspended";
         }
       }
       return true;
@@ -191,6 +245,7 @@ export const authConfig: NextAuthConfig = {
           token.robloxUsername = dbUser.robloxUsername;
           token.displayName = dbUser.displayName;
           token.avatarUrl = dbUser.avatarUrl;
+          token.role = dbUser.role;
         }
       } else if (user?.id) {
         const dbUser = await prisma.user.findUnique({
@@ -198,6 +253,19 @@ export const authConfig: NextAuthConfig = {
         });
         if (dbUser) {
           token.id = dbUser.id;
+          token.slug = dbUser.slug;
+          token.robloxUsername = dbUser.robloxUsername;
+          token.displayName = dbUser.displayName;
+          token.avatarUrl = dbUser.avatarUrl;
+          token.role = dbUser.role;
+        }
+      } else if (token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, slug: true, robloxUsername: true, displayName: true, avatarUrl: true },
+        });
+        if (dbUser) {
+          token.role = dbUser.role;
           token.slug = dbUser.slug;
           token.robloxUsername = dbUser.robloxUsername;
           token.displayName = dbUser.displayName;
@@ -213,6 +281,7 @@ export const authConfig: NextAuthConfig = {
         session.user.robloxUsername = token.robloxUsername as string | undefined;
         session.user.displayName = token.displayName as string | undefined;
         session.user.avatarUrl = token.avatarUrl as string | undefined;
+        session.user.role = token.role as string | undefined;
       }
       return session;
     },

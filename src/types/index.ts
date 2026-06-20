@@ -106,6 +106,7 @@ export interface PortfolioGame {
   verificationNote?: string;
   isGroupGame: boolean;
   groupName?: string;
+  groupId?: string;
   isPrivate: boolean;
   isSolo: boolean;
   createdAt?: string;

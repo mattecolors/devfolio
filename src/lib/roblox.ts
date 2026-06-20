@@ -40,6 +40,10 @@ import {
   fetchGroupGamesThrottled,
   type GroupRoleEntry,
 } from "./group-games-fetch";
+import {
+  getGroupBlacklists,
+  isMembershipBlacklisted,
+} from "./group-blacklist";
 
 const ROBLOX_HEADERS = {
   Accept: "application/json",
@@ -184,11 +188,24 @@ async function filterQualifyingGroupRoles(
     `[roblox] starting role verification for ${groupRoles.length} groups, userId=${userId}`
   );
 
+  const blacklists = await getGroupBlacklists();
+
   try {
     for (const entry of groupRoles) {
       const groupId = entry.group.id;
       const groupName = entry.group.name;
       console.log(`Processing group: ${groupId} ${groupName}`);
+
+      if (isMembershipBlacklisted(groupId, entry.role.id, blacklists)) {
+        excluded++;
+        debugLog(debugUsername, "group excluded by blacklist", {
+          groupId,
+          groupName,
+          roleId: entry.role.id,
+        });
+        console.log(`Finished group: ${groupId} included: false (blacklisted)`);
+        continue;
+      }
 
       let wasIncluded = false;
       try {
@@ -1202,6 +1219,7 @@ async function buildPortfolioGames(
       verificationNote,
       isGroupGame: source.isGroupGame,
       groupName: source.groupName,
+      groupId: source.groupId ? String(source.groupId) : undefined,
       isPrivate,
       isSolo: solo && !source.isGroupGame,
       createdAt: game.created,

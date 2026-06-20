@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isReservedProfileSlug } from "@/lib/profile-path";
+import { rejectIfFlagged } from "@/lib/content-moderation";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -52,6 +53,16 @@ export async function PATCH(request: Request) {
 
   if (taken) {
     return NextResponse.json({ error: "Slug taken" }, { status: 409 });
+  }
+
+  const contentCheck = await rejectIfFlagged({
+    userId: session.user.id,
+    field: "slug",
+    content: trimmed,
+    slug: true,
+  });
+  if (!contentCheck.ok) {
+    return NextResponse.json({ error: contentCheck.message }, { status: 400 });
   }
 
   await prisma.user.update({

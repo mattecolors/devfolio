@@ -10,6 +10,7 @@ import {
   LogOut,
   Palette,
   Settings,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { profilePath } from "@/lib/profile-path";
@@ -66,6 +67,9 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
     { href: profileHref, label: user.slug ? `@${user.slug}` : "Your page", icon: ExternalLink },
     { href: "/dashboard/customize", label: "Customize", icon: Palette },
     { href: "/dashboard/settings", label: "Settings", icon: Settings },
+    ...(user.role === "moderator" || user.role === "owner"
+      ? [{ href: "/admin", label: "Admin", icon: Shield }]
+      : []),
   ];
 
   return (

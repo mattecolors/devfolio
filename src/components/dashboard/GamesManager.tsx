@@ -22,6 +22,10 @@ import { CSS } from "@dnd-kit/utilities";
 import { Eye, EyeOff, GripVertical, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatNumber, getLikeRatio, cn } from "@/lib/utils";
+import {
+  GameImportControls,
+  type ImportGameItem,
+} from "@/components/dashboard/GameImportControls";
 
 export interface DashboardGame {
   id: string;
@@ -248,6 +252,32 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
   const groupGames = games.filter((g) => g.isGroupGame);
   const hiddenCount = games.filter((g) => !g.isVisible).length;
 
+  const importItems: ImportGameItem[] = games.map((g) => ({
+    id: g.id,
+    title: g.title,
+    thumbnailUrl: g.thumbnailUrl,
+    isGroupGame: g.isGroupGame,
+    groupName: g.groupName,
+    visits: g.visits,
+    isVisible: g.isVisible,
+  }));
+
+  const handleImportChange = (items: ImportGameItem[]) => {
+    const byId = new Map(items.map((i) => [i.id, i.isVisible]));
+    setGames((prev) =>
+      prev.map((g) =>
+        byId.has(g.id) ? { ...g, isVisible: byId.get(g.id)! } : g
+      )
+    );
+    void fetch("/api/games/bulk-visibility", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        updates: items.map((i) => ({ id: i.id, isVisible: i.isVisible })),
+      }),
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -294,6 +324,13 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
         won&apos;t appear or count toward stats. Games cannot be deleted or
         added manually.
       </p>
+
+      {games.length > 0 && (
+        <GameImportControls
+          games={importItems}
+          onChange={handleImportChange}
+        />
+      )}
 
       {games.length === 0 ? (
         <div className="surface-card rounded-xl p-8 text-center">

@@ -77,6 +77,21 @@ const publicUserInclude = {
   },
 };
 
+export async function findRegisteredUser(identifier: string) {
+  const trimmed = identifier.trim();
+  if (!trimmed) return null;
+
+  return prisma.user.findFirst({
+    where: {
+      OR: [
+        { slug: { equals: trimmed, mode: "insensitive" } },
+        { robloxUsername: { equals: trimmed, mode: "insensitive" } },
+      ],
+    },
+    select: { id: true, slug: true, robloxUsername: true },
+  });
+}
+
 export async function findPublicUser(identifier: string) {
   const trimmed = identifier.trim();
   if (!trimmed) return null;

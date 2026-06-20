@@ -7,6 +7,7 @@ import {
   validateManualSocialLink,
   SOCIAL_PLATFORMS,
 } from "@/lib/social-links";
+import { rejectIfFlagged } from "@/lib/content-moderation";
 import type { SocialPlatformId } from "@/types";
 
 export async function GET() {
@@ -67,6 +68,16 @@ export async function PATCH(request: Request) {
     const validated = validateManualSocialLink(platform, value);
     if (!validated.ok) {
       return NextResponse.json({ error: validated.error }, { status: 400 });
+    }
+    if (validated.connection.username) {
+      const check = await rejectIfFlagged({
+        userId: session.user.id,
+        field: `social.${platform}.username`,
+        content: validated.connection.username,
+      });
+      if (!check.ok) {
+        return NextResponse.json({ error: check.message }, { status: 400 });
+      }
     }
     current[platform] = validated.connection;
   }

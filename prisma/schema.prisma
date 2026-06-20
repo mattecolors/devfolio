@@ -23,6 +23,13 @@ model User {
   theme          Json            @default("{}")
   socialLinks    Json            @default("{}")
   isPublic       Boolean         @default(true)
+  role           String          @default("user")
+  bannedUntil    DateTime?
+  banPermanent   Boolean         @default(false)
+  banReason      String?         @db.Text
+  bannedBy       String?
+  lastKnownIp    String?
+  lastSyncedAt   DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   games          Game[]
@@ -30,6 +37,8 @@ model User {
   accounts       Account[]
   sessions       Session[]
   profileViews   ProfileView[]
+  adminActions   AdminActionLog[] @relation("AdminActions")
+  flaggedContent FlaggedContentLog[]
 }
 
 model Game {
@@ -126,4 +135,74 @@ model BioVerification {
   createdAt DateTime @default(now())
 
   @@index([robloxId])
+}
+
+model GroupBlacklist {
+  id             String   @id @default(cuid())
+  groupId        String
+  groupName      String
+  mode           String
+  blockedRoleIds Json     @default("[]")
+  reason         String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  @@index([groupId])
+}
+
+model IpBan {
+  id          String    @id @default(cuid())
+  ip          String    @unique
+  bannedUntil DateTime?
+  banPermanent Boolean  @default(false)
+  reason      String
+  createdBy   String
+  createdAt   DateTime  @default(now())
+}
+
+model AdminActionLog {
+  id           String   @id @default(cuid())
+  action       String
+  targetUserId String?
+  adminId      String
+  admin        User     @relation("AdminActions", fields: [adminId], references: [id], onDelete: Cascade)
+  details      Json?
+  createdAt    DateTime @default(now())
+
+  @@index([adminId])
+  @@index([targetUserId])
+  @@index([createdAt])
+}
+
+model FlaggedContentLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  field     String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model SyncLog {
+  id     String   @id @default(cuid())
+  userId String
+  ranAt  DateTime @default(now())
+
+  @@index([ranAt])
+  @@index([userId])
+}
+
+model ForceSyncRun {
+  id              String    @id @default(cuid())
+  startedBy       String
+  usersTotal      Int
+  usersProcessed  Int       @default(0)
+  status          String    @default("running")
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  @@index([startedAt])
 }

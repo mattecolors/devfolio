@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_THEME } from "@/types";
+import {
+  rejectIfFlagged,
+  validateThemeContent,
+} from "@/lib/content-moderation";
 
 export async function PATCH(request: Request) {
   const session = await auth();
@@ -15,6 +19,45 @@ export async function PATCH(request: Request) {
   });
   if (!user) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (body.bio !== undefined) {
+    const check = await rejectIfFlagged({
+      userId: session.user.id,
+      field: "bio",
+      content: String(body.bio),
+    });
+    if (!check.ok) {
+      return NextResponse.json({ error: check.message }, { status: 400 });
+    }
+  }
+
+  if (body.tagline !== undefined) {
+    const check = await rejectIfFlagged({
+      userId: session.user.id,
+      field: "tagline",
+      content: String(body.tagline),
+    });
+    if (!check.ok) {
+      return NextResponse.json({ error: check.message }, { status: 400 });
+    }
+  }
+
+  const themePayload = body.theme ?? {};
+  const themeCheck = validateThemeContent({
+    bio: body.bio ?? themePayload.bio,
+    tagline: body.tagline ?? themePayload.tagline,
+    customSections: themePayload.customSections,
+  });
+  if (!themeCheck.ok) {
+    await prisma.flaggedContentLog.create({
+      data: {
+        userId: session.user.id,
+        field: themeCheck.field,
+        content: JSON.stringify(themePayload).slice(0, 2000),
+      },
+    });
+    return NextResponse.json({ error: themeCheck.message }, { status: 400 });
   }
 
   const currentTheme =

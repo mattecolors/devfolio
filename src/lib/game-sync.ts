@@ -37,6 +37,7 @@ function portfolioToDbGame(
     genre: game.genre,
     isGroupGame: game.isGroupGame,
     groupName: game.groupName ?? null,
+    groupId: game.groupId ?? null,
     verificationScore: game.verificationScore,
     verificationStatus:
       game.verificationStatus === "verified" ? "verified" : "pending",
@@ -123,6 +124,7 @@ export async function syncGamesFromRoblox(
             genre: data.genre,
             isGroupGame: data.isGroupGame,
             groupName: data.groupName,
+            groupId: data.groupId,
             isPrivate: data.isPrivate,
             lastSynced: data.lastSynced,
             isVisible: prev.isVisible,
@@ -142,6 +144,13 @@ export async function syncGamesFromRoblox(
   });
 
   await setSyncLock(userId);
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { lastSyncedAt: new Date() },
+  });
+
+  await prisma.syncLog.create({ data: { userId } });
 
   const totalVisits = portfolioGames.reduce((s, g) => s + g.visits, 0);
 

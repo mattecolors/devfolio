@@ -8,6 +8,7 @@ declare module "next-auth" {
       robloxUsername?: string;
       displayName?: string;
       avatarUrl?: string;
+      role?: string;
     } & DefaultSession["user"];
   }
 }
@@ -19,5 +20,6 @@ declare module "next-auth/jwt" {
     robloxUsername?: string;
     displayName?: string;
     avatarUrl?: string;
+    role?: string;
   }
 }

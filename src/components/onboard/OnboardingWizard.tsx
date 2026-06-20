@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { THEME_PRESETS } from "@/lib/theme";
 import { profilePath } from "@/lib/profile-path";
+import {
+  GameImportControls,
+  type ImportGameItem,
+} from "@/components/dashboard/GameImportControls";
 
 interface OnboardingWizardProps {
   displayName: string;
@@ -28,6 +32,7 @@ export function OnboardingWizard({
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);
   const [gameCount, setGameCount] = useState(initialGameCount);
+  const [importGames, setImportGames] = useState<ImportGameItem[]>([]);
   const [accentColor, setAccentColor] = useState(THEME_PRESETS.midnight.accentColor);
   const [tagline, setTagline] = useState("");
   const [saving, setSaving] = useState(false);
@@ -50,6 +55,31 @@ export function OnboardingWizard({
       setSyncResult(
         `Imported ${data.totalGames} games (${data.gamesCreated} new, ${data.gamesUpdated} updated)`
       );
+      const gamesRes = await fetch("/api/games");
+      if (gamesRes.ok) {
+        const gamesData = await gamesRes.json();
+        setImportGames(
+          gamesData.games.map(
+            (g: {
+              id: string;
+              title: string;
+              thumbnailUrl: string | null;
+              isGroupGame: boolean;
+              groupName: string | null;
+              visits: number;
+              isVisible: boolean;
+            }) => ({
+              id: g.id,
+              title: g.title,
+              thumbnailUrl: g.thumbnailUrl,
+              isGroupGame: g.isGroupGame,
+              groupName: g.groupName,
+              visits: g.visits,
+              isVisible: g.isVisible,
+            })
+          )
+        );
+      }
     } catch {
       setSyncResult("Sync failed — try again");
     } finally {
@@ -60,7 +90,7 @@ export function OnboardingWizard({
   const saveTheme = async () => {
     setSaving(true);
     try {
-      await fetch("/api/user/theme", {
+      const res = await fetch("/api/user/theme", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -69,14 +99,37 @@ export function OnboardingWizard({
           theme: { accentColor, tagline },
         }),
       });
+      if (!res.ok) {
+        const data = await res.json();
+        setSyncResult(data.error ?? "Could not save theme");
+        return;
+      }
       setStep("live");
     } catch {
-      // continue anyway
       setStep("live");
     } finally {
       setSaving(false);
     }
   };
+
+  const saveImportSelection = async () => {
+    if (importGames.length === 0) return true;
+    const res = await fetch("/api/games/bulk-visibility", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        updates: importGames.map((g) => ({ id: g.id, isVisible: g.isVisible })),
+      }),
+    });
+    return res.ok;
+  };
+
+  const handleContinueFromImport = async () => {
+    await saveImportSelection();
+    setStep("customize");
+  };
+
+  const selectedCount = importGames.filter((g) => g.isVisible).length;
 
   const steps: Step[] = ["welcome", "import", "customize", "live"];
   const stepIndex = steps.indexOf(step);
@@ -140,28 +193,42 @@ export function OnboardingWizard({
                 </p>
               </div>
 
-              <div className="surface-card rounded-xl p-5 text-center">
+              <div className="surface-card rounded-xl p-5">
                 {gameCount > 0 ? (
-                  <p className="text-content-1 font-medium">
-                    {gameCount} games in your portfolio
+                  <p className="text-content-1 font-medium text-center">
+                    {gameCount} games synced
+                    {importGames.length > 0 && (
+                      <span className="text-content-3 font-normal">
+                        {" "}
+                        · {selectedCount} selected for your portfolio
+                      </span>
+                    )}
                   </p>
                 ) : (
-                  <p className="text-content-3 text-sm">
+                  <p className="text-content-3 text-sm text-center">
                     No games imported yet
                   </p>
                 )}
-                <Button
-                  type="button"
-                  className="mt-4"
-                  onClick={syncGames}
-                  disabled={syncing}
-                >
-                  {syncing ? "Syncing..." : "Sync from Roblox"}
-                </Button>
+                <div className="flex justify-center mt-4">
+                  <Button
+                    type="button"
+                    onClick={syncGames}
+                    disabled={syncing}
+                  >
+                    {syncing ? "Syncing..." : "Sync from Roblox"}
+                  </Button>
+                </div>
                 {syncResult && (
-                  <p className="text-xs text-content-2 mt-3">{syncResult}</p>
+                  <p className="text-xs text-content-2 mt-3 text-center">{syncResult}</p>
                 )}
               </div>
+
+              {importGames.length > 0 && (
+                <GameImportControls
+                  games={importGames}
+                  onChange={setImportGames}
+                />
+              )}
 
               <div className="flex gap-3">
                 <Button
@@ -174,8 +241,8 @@ export function OnboardingWizard({
                 </Button>
                 <Button
                   type="button"
-                  onClick={() => setStep("customize")}
-                  disabled={gameCount === 0}
+                  onClick={() => void handleContinueFromImport()}
+                  disabled={gameCount === 0 || selectedCount === 0}
                 >
                   Continue
                 </Button>

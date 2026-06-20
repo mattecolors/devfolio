@@ -49,6 +49,10 @@ function LoginPageContent() {
       setError(
         "Sign-in was denied — usually a database or account setup error. Try bio verification, or try again in a moment."
       );
+    } else if (authError === "AccountSuspended") {
+      setError(
+        "Your account has been suspended. Contact support if you believe this is a mistake."
+      );
     } else if (authError) {
       setError(`Sign-in failed (${authError}). Please try again.`);
     }

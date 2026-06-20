@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { isUserBanned, loadSessionUser } from "@/lib/admin-auth";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { Footer } from "@/components/landing/Footer";
 
@@ -10,10 +10,17 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-  if (!session?.user) {
-    console.warn("[dashboard/layout] no session — redirecting to login");
+  const result = await loadSessionUser();
+  if (!result) {
+    console.warn("[dashboard/layout] no session or user — redirecting to login");
     redirect("/login");
+  }
+
+  if (isUserBanned(result.user)) {
+    console.warn("[dashboard/layout] banned user blocked", {
+      userId: result.user.id,
+    });
+    redirect("/banned");
   }
 
   return (

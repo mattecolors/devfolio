@@ -29,6 +29,10 @@ export function ownerUsername(): string {
   return "zump4";
 }
 
+export function isOwnerAccount(robloxUsername: string): boolean {
+  return robloxUsername.toLowerCase() === ownerUsername();
+}
+
 export function resolveUserRole(robloxUsername: string, existingRole?: string): UserRole {
   if (robloxUsername.toLowerCase() === ownerUsername()) {
     return "owner";
@@ -37,6 +41,31 @@ export function resolveUserRole(robloxUsername: string, existingRole?: string): 
     return existingRole as UserRole;
   }
   return "user";
+}
+
+export async function loadSessionUser() {
+  const session = await auth();
+  if (!session?.user?.id) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      role: true,
+      robloxUsername: true,
+      displayName: true,
+      avatarUrl: true,
+      slug: true,
+      bannedUntil: true,
+      banPermanent: true,
+      banReason: true,
+      isPublic: true,
+      socialLinks: true,
+    },
+  });
+
+  if (!user) return null;
+  return { session, user };
 }
 
 export async function getAdminSession() {

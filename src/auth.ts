@@ -7,7 +7,7 @@ import { getUserByUsername } from "@/lib/roblox";
 import { getAppUrl } from "@/lib/app-url";
 import {
   isUserBanned,
-  resolveUserRole,
+  isOwnerAccount,
   type UserRole,
 } from "@/lib/admin-auth";
 
@@ -44,10 +44,7 @@ export async function upsertRobloxUser(input: {
     where: { robloxId: input.robloxId },
   });
 
-  const role = resolveUserRole(
-    input.robloxUsername,
-    existing?.role as UserRole | undefined
-  );
+  const isOwner = isOwnerAccount(input.robloxUsername);
 
   if (existing) {
     return prisma.user.update({
@@ -58,7 +55,7 @@ export async function upsertRobloxUser(input: {
         avatarUrl: input.avatarUrl,
         image: input.avatarUrl,
         name: input.displayName,
-        role,
+        ...(isOwner ? { role: "owner" as const } : {}),
         ...(input.lastKnownIp ? { lastKnownIp: input.lastKnownIp } : {}),
       },
     });
@@ -76,7 +73,7 @@ export async function upsertRobloxUser(input: {
       name: input.displayName,
       email: `${input.robloxId}@roblox.oauth`,
       slug,
-      role,
+      role: isOwner ? "owner" : "user",
       theme: {},
       socialLinks: {},
       ...(input.lastKnownIp ? { lastKnownIp: input.lastKnownIp } : {}),
@@ -99,19 +96,19 @@ async function syncEffectiveUserRole(userId: string): Promise<UserRole | undefin
   });
   if (!dbUser) return undefined;
 
-  const effectiveRole = resolveUserRole(
-    dbUser.robloxUsername,
-    dbUser.role as UserRole
-  );
-
-  if (effectiveRole !== dbUser.role) {
-    await prisma.user.update({
-      where: { id: userId },
-      data: { role: effectiveRole },
-    });
+  if (!isOwnerAccount(dbUser.robloxUsername)) {
+    return dbUser.role as UserRole;
   }
 
-  return effectiveRole;
+  if (dbUser.role !== "owner") {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { role: "owner" },
+    });
+    return "owner";
+  }
+
+  return "owner";
 }
 
 function applyUserToToken(

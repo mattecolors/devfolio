@@ -1,8 +1,11 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { isUserBanned } from "@/lib/admin-auth";
 import { OnboardingWizard } from "@/components/onboard/OnboardingWizard";
 import { Footer } from "@/components/landing/Footer";
+
+export const dynamic = "force-dynamic";
 
 export default async function OnboardPage() {
   const session = await auth();
@@ -13,6 +16,10 @@ export default async function OnboardPage() {
     include: { _count: { select: { games: true } } },
   });
   if (!user) redirect("/login");
+
+  if (isUserBanned(user)) {
+    redirect("/banned");
+  }
 
   return (
     <>

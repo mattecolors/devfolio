@@ -1,45 +1,27 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { auth } from "@/auth";
-import { isAdminRole } from "@/lib/admin-auth";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboard"];
+const PROTECTED_PREFIXES = ["/admin", "/dashboard", "/onboard"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (!PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return NextResponse.next();
+  }
+
   try {
-    if (pathname.startsWith("/admin")) {
-      const session = await auth();
-      if (!session?.user?.id) {
-        console.warn("[middleware] /admin denied: no session", { pathname });
-        return NextResponse.redirect(new URL("/", request.url));
-      }
-      if (!isAdminRole(session.user.role)) {
-        console.warn("[middleware] /admin denied: role", {
-          pathname,
-          role: session.user.role ?? "(missing)",
-          userId: session.user.id,
-        });
-        return NextResponse.redirect(new URL("/", request.url));
-      }
-      return NextResponse.next();
+    const session = await auth();
+    if (!session?.user) {
+      console.warn("[middleware] no session cookie", { pathname });
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
     }
-
-    if (PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
-      const session = await auth();
-      if (!session?.user) {
-        console.warn("[middleware] auth required: no session", { pathname });
-        const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("callbackUrl", pathname);
-        return NextResponse.redirect(loginUrl);
-      }
-      return NextResponse.next();
-    }
-
     return NextResponse.next();
   } catch (err) {
-    console.error("[middleware] unhandled error", { pathname, err });
+    console.error("[middleware] session read failed", { pathname, err });
     return NextResponse.next();
   }
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { profilePath } from "@/lib/profile-path";
 import { formatNumber } from "@/lib/utils";
+import { adminFetch } from "@/lib/admin-fetch";
 
 type Tab =
   | "overview"
@@ -99,9 +100,24 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/overview");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed");
+      const data = await adminFetch<{
+        stats: Record<string, number>;
+        recentSignups: AdminUserRow[];
+        flaggedAttempts: {
+          id: string;
+          field: string;
+          content: string;
+          username: string;
+          createdAt: string;
+        }[];
+        forceSyncRuns: {
+          id: string;
+          usersTotal: number;
+          usersProcessed: number;
+          status: string;
+          startedAt: string;
+        }[];
+      }>("/api/admin/overview");
       setOverview(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load");
@@ -118,9 +134,10 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
         filter: userFilter,
         ...(userQuery ? { q: userQuery } : {}),
       });
-      const res = await fetch(`/api/admin/users?${params}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed");
+      const data = await adminFetch<{
+        users: AdminUserRow[];
+        pagination: { pages: number };
+      }>(`/api/admin/users?${params}`);
       setUsers(data.users);
       setUserPages(data.pagination.pages);
     } catch (e) {
@@ -132,33 +149,56 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
 
   const loadUserDetail = async (id: string) => {
     setSelectedUserId(id);
-    const res = await fetch(`/api/admin/users/${id}`);
-    const data = await res.json();
-    if (res.ok) setSelectedUser(data);
+    try {
+      const data = await adminFetch<NonNullable<typeof selectedUser>>(
+        `/api/admin/users/${id}`
+      );
+      setSelectedUser(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load user");
+    }
   };
 
   const loadBanned = useCallback(async () => {
-    const res = await fetch("/api/admin/banned");
-    const data = await res.json();
-    if (res.ok) setBannedUsers(data.users);
+    try {
+      const data = await adminFetch<{ users: AdminUserRow[] }>("/api/admin/banned");
+      setBannedUsers(data.users);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load banned users");
+    }
   }, []);
 
   const loadBlacklists = useCallback(async () => {
-    const res = await fetch("/api/admin/blacklist");
-    const data = await res.json();
-    if (res.ok) setBlacklists(data.entries);
+    try {
+      const data = await adminFetch<{ entries: BlacklistEntry[] }>(
+        "/api/admin/blacklist"
+      );
+      setBlacklists(data.entries);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load blacklists");
+    }
   }, []);
 
   const loadForceSync = useCallback(async () => {
-    const res = await fetch("/api/admin/force-sync");
-    const data = await res.json();
-    if (res.ok) setForceProgress(data.progress);
+    try {
+      const data = await adminFetch<{
+        progress: typeof forceProgress;
+      }>("/api/admin/force-sync");
+      setForceProgress(data.progress);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load force sync");
+    }
   }, []);
 
   const loadIpBans = useCallback(async () => {
-    const res = await fetch("/api/admin/ip-bans");
-    const data = await res.json();
-    if (res.ok) setIpBans(data.bans);
+    try {
+      const data = await adminFetch<{
+        bans: typeof ipBans;
+      }>("/api/admin/ip-bans");
+      setIpBans(data.bans);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load IP bans");
+    }
   }, []);
 
   useEffect(() => {
@@ -178,35 +218,38 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
 
   const adminAction = async (url: string, body?: object) => {
     setError(null);
-    const res = await fetch(url, {
-      method: "POST",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error ?? "Action failed");
+    try {
+      await adminFetch(url, {
+        method: "POST",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Action failed");
       return false;
     }
-    return true;
   };
 
   const fetchGroupRoles = async () => {
     setError(null);
-    const res = await fetch("/api/admin/blacklist/fetch-roles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ groupInput }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error ?? "Fetch failed");
-      return;
+    try {
+      const data = await adminFetch<{
+        groupId: string;
+        groupName: string;
+        roles: { id: number; name: string; rank: number }[];
+      }>("/api/admin/blacklist/fetch-roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ groupInput }),
+      });
+      setFetchedGroupId(data.groupId);
+      setFetchedGroupName(data.groupName);
+      setFetchedRoles(data.roles);
+      setSelectedRoleIds([]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Fetch failed");
     }
-    setFetchedGroupId(data.groupId);
-    setFetchedGroupName(data.groupName);
-    setFetchedRoles(data.roles);
-    setSelectedRoleIds([]);
   };
 
   const saveBlacklist = async () => {
@@ -507,12 +550,11 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                           variant="ghost"
                           className="border border-line text-xs"
                           onClick={async () => {
-                            await fetch(`/api/admin/users/${selectedUser.user.id}/role`, {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ role: "moderator" }),
-                            });
-                            void loadUserDetail(selectedUser.user.id);
+                            const ok = await adminAction(
+                              `/api/admin/users/${selectedUser.user.id}/role`,
+                              { role: "moderator" }
+                            );
+                            if (ok) void loadUserDetail(selectedUser.user.id);
                           }}
                         >
                           Promote to moderator
@@ -523,12 +565,11 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                           variant="ghost"
                           className="border border-line text-xs"
                           onClick={async () => {
-                            await fetch(`/api/admin/users/${selectedUser.user.id}/role`, {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ role: "user" }),
-                            });
-                            void loadUserDetail(selectedUser.user.id);
+                            const ok = await adminAction(
+                              `/api/admin/users/${selectedUser.user.id}/role`,
+                              { role: "user" }
+                            );
+                            if (ok) void loadUserDetail(selectedUser.user.id);
                           }}
                         >
                           Demote to user
@@ -694,8 +735,14 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                         type="button"
                         className="text-xs text-red-400 hover:underline"
                         onClick={async () => {
-                          await fetch(`/api/admin/blacklist/${b.id}`, { method: "DELETE" });
-                          void loadBlacklists();
+                          try {
+                            await adminFetch(`/api/admin/blacklist/${b.id}`, {
+                              method: "DELETE",
+                            });
+                            void loadBlacklists();
+                          } catch (e) {
+                            setError(e instanceof Error ? e.message : "Remove failed");
+                          }
                         }}
                       >
                         Remove
@@ -788,10 +835,15 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                         type="button"
                         className="text-xs text-accent"
                         onClick={async () => {
-                          await fetch(`/api/admin/ip-bans?ip=${encodeURIComponent(b.ip)}`, {
-                            method: "DELETE",
-                          });
-                          void loadIpBans();
+                          try {
+                            await adminFetch(
+                              `/api/admin/ip-bans?ip=${encodeURIComponent(b.ip)}`,
+                              { method: "DELETE" }
+                            );
+                            void loadIpBans();
+                          } catch (e) {
+                            setError(e instanceof Error ? e.message : "Remove failed");
+                          }
                         }}
                       >
                         Remove

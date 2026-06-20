@@ -5,37 +5,44 @@ import {
   getForceSyncProgress,
 } from "@/lib/force-sync-queue";
 import { prisma } from "@/lib/prisma";
+import { adminRouteError } from "@/lib/admin-route-error";
 
 export async function GET() {
-  const admin = await requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  try {
+    const admin = await requireAdmin();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
-  const [progress, runs] = await Promise.all([
-    getForceSyncProgress(),
-    prisma.forceSyncRun.findMany({
+    const progress = await getForceSyncProgress();
+    const runs = await prisma.forceSyncRun.findMany({
       orderBy: { startedAt: "desc" },
       take: 20,
-    }),
-  ]);
+    });
 
-  return NextResponse.json({
-    progress,
-    runs: runs.map((r) => ({
-      ...r,
-      startedAt: r.startedAt.toISOString(),
-      completedAt: r.completedAt?.toISOString() ?? null,
-    })),
-  });
+    return NextResponse.json({
+      progress,
+      runs: runs.map((r) => ({
+        ...r,
+        startedAt: r.startedAt.toISOString(),
+        completedAt: r.completedAt?.toISOString() ?? null,
+      })),
+    });
+  } catch (err) {
+    return adminRouteError("force-sync", err);
+  }
 }
 
 export async function POST() {
-  const admin = await requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  try {
+    const admin = await requireAdmin();
+    if (!admin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
-  const progress = await startForceSyncAll(admin.user.id);
-  return NextResponse.json({ success: true, progress });
+    const progress = await startForceSyncAll(admin.user.id);
+    return NextResponse.json({ success: true, progress });
+  } catch (err) {
+    return adminRouteError("force-sync", err);
+  }
 }

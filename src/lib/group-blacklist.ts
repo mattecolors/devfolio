@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { cacheGet, cacheSet, cacheDelete } from "@/lib/cache";
-import { syncGamesFromRoblox } from "@/lib/game-sync";
+import { enqueueUserResyncs } from "@/lib/throttled-resync";
 
 const BLACKLIST_CACHE_KEY = "group-blacklists:v1";
 const BLACKLIST_CACHE_TTL = 60;
@@ -80,18 +80,11 @@ export async function queueResyncForGroup(groupId: string): Promise<number> {
     select: { id: true, robloxId: true, robloxUsername: true },
   });
 
-  void (async () => {
-    for (const user of users) {
-      try {
-        await syncGamesFromRoblox(user.id, user.robloxId, user.robloxUsername, {
-          force: true,
-        });
-        await new Promise((r) => setTimeout(r, 2000));
-      } catch (err) {
-        console.error(`[blacklist] resync failed userId=${user.id}:`, err);
-      }
-    }
-  })();
-
-  return users.length;
+  return enqueueUserResyncs(
+    users.map((u) => ({
+      userId: u.id,
+      robloxId: u.robloxId,
+      robloxUsername: u.robloxUsername,
+    }))
+  );
 }

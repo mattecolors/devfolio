@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
-import { isUserBanned, loadSessionUser } from "@/lib/admin-auth";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { Footer } from "@/components/landing/Footer";
+import { requireProtectedSession } from "@/lib/require-protected-session";
 
 export const dynamic = "force-dynamic";
 
@@ -10,18 +9,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const result = await loadSessionUser();
-  if (!result) {
-    console.warn("[dashboard/layout] no session or user — redirecting to login");
-    redirect("/login");
-  }
-
-  if (isUserBanned(result.user)) {
-    console.warn("[dashboard/layout] banned user blocked", {
-      userId: result.user.id,
-    });
-    redirect("/banned");
-  }
+  await requireProtectedSession("dashboard/layout");
 
   return (
     <div className="min-h-screen bg-surface flex flex-col">

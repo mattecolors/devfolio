@@ -1,12 +1,9 @@
-import { loadSessionUser } from "@/lib/admin-auth";
 import { AdminPanel } from "@/components/admin/AdminPanel";
-import { redirect } from "next/navigation";
+import { requireProtectedSession } from "@/lib/require-protected-session";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const result = await loadSessionUser();
-  if (!result) redirect("/login?callbackUrl=/admin");
-
-  return <AdminPanel actorRole={result.user.role} />;
+  const { user } = await requireProtectedSession("admin/page");
+  return <AdminPanel actorRole={user.role} />;
 }

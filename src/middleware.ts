@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
+import { edgeAuth } from "@/auth.config";
 
 const PROTECTED_PREFIXES = ["/admin", "/dashboard", "/onboard"];
 
@@ -12,7 +12,7 @@ export async function middleware(request: NextRequest) {
   }
 
   try {
-    const session = await auth();
+    const session = await edgeAuth();
     if (!session?.user) {
       console.warn("[middleware] no session cookie", { pathname });
       const loginUrl = new URL("/login", request.url);

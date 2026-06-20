@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
-import { isAdminRole, isUserBanned, loadSessionUser } from "@/lib/admin-auth";
+import { isAdminRole } from "@/lib/admin-auth";
 import { Footer } from "@/components/landing/Footer";
+import { requireProtectedSession } from "@/lib/require-protected-session";
 
 export const dynamic = "force-dynamic";
 
@@ -9,21 +10,12 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const result = await loadSessionUser();
-  if (!result) {
-    console.warn("[admin/layout] no session or user — redirecting to login");
-    redirect("/login?callbackUrl=/admin");
-  }
+  const { user } = await requireProtectedSession("admin/layout");
 
-  if (isUserBanned(result.user)) {
-    console.warn("[admin/layout] banned user blocked", { userId: result.user.id });
-    redirect("/banned");
-  }
-
-  if (!isAdminRole(result.user.role)) {
+  if (!isAdminRole(user.role)) {
     console.warn("[admin/layout] insufficient role", {
-      userId: result.user.id,
-      role: result.user.role,
+      userId: user.id,
+      role: user.role,
     });
     redirect("/");
   }

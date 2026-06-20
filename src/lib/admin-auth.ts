@@ -1,7 +1,6 @@
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-
+import { loadSessionUser } from "@/lib/session-user";
 export type UserRole = "user" | "moderator" | "owner";
 
 export function isAdminRole(role: string | undefined | null): boolean {
@@ -43,42 +42,11 @@ export function resolveUserRole(robloxUsername: string, existingRole?: string): 
   return "user";
 }
 
-export async function loadSessionUser() {
-  const session = await auth();
-  if (!session?.user?.id) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      role: true,
-      robloxUsername: true,
-      displayName: true,
-      avatarUrl: true,
-      slug: true,
-      bannedUntil: true,
-      banPermanent: true,
-      banReason: true,
-      isPublic: true,
-      socialLinks: true,
-    },
-  });
-
-  if (!user) return null;
-  return { session, user };
-}
-
 export async function getAdminSession() {
-  const session = await auth();
-  if (!session?.user?.id) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { id: true, role: true, robloxUsername: true },
-  });
-
-  if (!user || !isAdminRole(user.role)) return null;
-  return { session, user };
+  const result = await loadSessionUser();
+  if (!result.ok) return null;
+  if (!isAdminRole(result.user.role)) return null;
+  return { session: result.session, user: result.user };
 }
 
 export async function requireAdmin(minRole: "moderator" | "owner" = "moderator") {

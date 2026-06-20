@@ -5,6 +5,7 @@ import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import { getUserByUsername } from "@/lib/roblox";
 import { getAppUrl } from "@/lib/app-url";
+import { authConfig as edgeAuthConfig } from "@/auth.config";
 import {
   isUserBanned,
   isOwnerAccount,
@@ -81,7 +82,6 @@ export async function upsertRobloxUser(input: {
   });
 }
 
-/** Applies hardcoded owner rules and persists role corrections (e.g. zump4). */
 async function syncEffectiveUserRole(userId: string): Promise<UserRole | undefined> {
   const dbUser = await prisma.user.findUnique({
     where: { id: userId },
@@ -181,13 +181,8 @@ const robloxProvider: OIDCConfig<RobloxProfile> = {
   },
 };
 
-export const authConfig: NextAuthConfig = {
-  secret: process.env.AUTH_SECRET,
-  session: {
-    strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60,
-    updateAge: 24 * 60 * 60,
-  },
+const fullAuthConfig: NextAuthConfig = {
+  ...edgeAuthConfig,
   providers: [
     robloxProvider,
     Credentials({
@@ -249,9 +244,6 @@ export const authConfig: NextAuthConfig = {
       },
     }),
   ],
-  pages: {
-    signIn: "/login",
-  },
   callbacks: {
     async signIn({ account, profile, user }) {
       if (account?.provider === "roblox" && profile) {
@@ -269,7 +261,7 @@ export const authConfig: NextAuthConfig = {
             return "/login?error=AccountSuspended";
           }
         } catch (err) {
-          console.error("[auth] signIn roblox upsertRobloxUser failed:", err);
+          console.error("[auth/signIn] roblox upsertRobloxUser failed:", err);
           return false;
         }
       } else if (user?.id) {
@@ -280,55 +272,51 @@ export const authConfig: NextAuthConfig = {
       return true;
     },
     async jwt({ token, user, account, profile }) {
-      if (account?.provider === "roblox" && profile) {
-        const p = profile as RobloxProfile;
-        const dbUser = await prisma.user.findUnique({
-          where: { robloxId: p.sub },
-        });
-        if (dbUser) {
-          const role = await syncEffectiveUserRole(dbUser.id);
-          applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
+      try {
+        if (account?.provider === "roblox" && profile) {
+          const p = profile as RobloxProfile;
+          const dbUser = await prisma.user.findUnique({
+            where: { robloxId: p.sub },
+          });
+          if (dbUser) {
+            const role = await syncEffectiveUserRole(dbUser.id);
+            applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
+          }
+        } else if (user?.id) {
+          const role = await syncEffectiveUserRole(user.id);
+          const dbUser = await prisma.user.findUnique({
+            where: { id: user.id },
+          });
+          if (dbUser) {
+            applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
+          }
+        } else if (token.id) {
+          const role = await syncEffectiveUserRole(token.id as string);
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: {
+              id: true,
+              role: true,
+              slug: true,
+              robloxUsername: true,
+              displayName: true,
+              avatarUrl: true,
+            },
+          });
+          if (dbUser) {
+            applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
+          }
         }
-      } else if (user?.id) {
-        const role = await syncEffectiveUserRole(user.id);
-        const dbUser = await prisma.user.findUnique({
-          where: { id: user.id },
+      } catch (err) {
+        console.error("[auth/jwt] callback failed", {
+          tokenId: token.id,
+          err,
         });
-        if (dbUser) {
-          applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
-        }
-      } else if (token.id) {
-        const role = await syncEffectiveUserRole(token.id as string);
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: {
-            id: true,
-            role: true,
-            slug: true,
-            robloxUsername: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        });
-        if (dbUser) {
-          applyUserToToken(token, { ...dbUser, role: role ?? dbUser.role });
-        }
       }
       return token;
     },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.slug = token.slug as string | undefined;
-        session.user.robloxUsername = token.robloxUsername as string | undefined;
-        session.user.displayName = token.displayName as string | undefined;
-        session.user.avatarUrl = token.avatarUrl as string | undefined;
-        session.user.role = token.role as string | undefined;
-      }
-      return session;
-    },
+    session: edgeAuthConfig.callbacks!.session!,
   },
-  trustHost: true,
   debug: process.env.NODE_ENV === "development",
 };
 
@@ -336,4 +324,4 @@ if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
   process.env.AUTH_URL = getAppUrl();
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);
+export const { handlers, auth, signIn, signOut } = NextAuth(fullAuthConfig);

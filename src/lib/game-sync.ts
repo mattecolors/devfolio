@@ -93,12 +93,15 @@ export async function syncGamesFromRoblox(
     portfolioGames.reduce((sum, g) => sum + g.visits, 0)
   );
 
-  await prisma.$transaction(async (tx) => {
+  const syncStats = await prisma.$transaction(async (tx) => {
     const existing = await tx.game.findMany({
       where: { userId },
       select: { id: true, universeId: true, isVisible: true, sortOrder: true },
     });
     const byUniverse = new Map(existing.map((g) => [g.universeId, g]));
+
+    let gamesCreated = 0;
+    let gamesUpdated = 0;
 
     for (let i = 0; i < portfolioGames.length; i++) {
       const portfolioGame = portfolioGames[i];
@@ -110,6 +113,7 @@ export async function syncGamesFromRoblox(
       );
 
       if (prev) {
+        gamesUpdated++;
         await tx.game.update({
           where: { id: prev.id },
           data: {
@@ -132,9 +136,20 @@ export async function syncGamesFromRoblox(
           },
         });
       } else {
+        gamesCreated++;
         await tx.game.create({ data });
       }
     }
+
+    const staleIds = existing
+      .filter((g) => !fetchedIds.has(g.universeId))
+      .map((g) => g.id);
+    const gamesRemoved = staleIds.length;
+    if (staleIds.length > 0) {
+      await tx.game.deleteMany({ where: { id: { in: staleIds } } });
+    }
+
+    return { gamesCreated, gamesUpdated, gamesRemoved };
   }).catch((err) => {
     console.error(
       `[game-sync] DB write failed userId=${userId} games=${portfolioGames.length}:`,
@@ -155,9 +170,9 @@ export async function syncGamesFromRoblox(
   const totalVisits = portfolioGames.reduce((s, g) => s + g.visits, 0);
 
   return {
-    gamesUpdated: 0,
-    gamesCreated: portfolioGames.length,
-    gamesRemoved: 0,
+    gamesUpdated: syncStats.gamesUpdated,
+    gamesCreated: syncStats.gamesCreated,
+    gamesRemoved: syncStats.gamesRemoved,
     totalGames: portfolioGames.length,
     totalVisits,
     fetchedUniverseIds: [...fetchedIds],

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, logAdminAction } from "@/lib/admin-auth";
 import {
   invalidateGroupBlacklistCache,
+  applyGroupBlacklistEffects,
   queueResyncForGroup,
 } from "@/lib/group-blacklist";
 import { adminRouteError } from "@/lib/admin-route-error";
@@ -41,15 +42,19 @@ export async function PATCH(
     });
 
     await invalidateGroupBlacklistCache();
-    const queued = await queueResyncForGroup(existing.groupId);
+    const mode = (body.mode ?? existing.mode) as "full_group" | "specific_roles";
+    const { purged, queuedResyncs } = await applyGroupBlacklistEffects(
+      existing.groupId,
+      mode
+    );
 
     await logAdminAction({
       action: "edit_group_blacklist",
       adminId: admin.user.id,
-      details: { id, groupId: existing.groupId, queuedResyncs: queued },
+      details: { id, groupId: existing.groupId, queuedResyncs, purged },
     });
 
-    return NextResponse.json({ success: true, queuedResyncs: queued });
+    return NextResponse.json({ success: true, queuedResyncs, purged });
   } catch (err) {
     return adminRouteError("blacklist/[id]", err);
   }

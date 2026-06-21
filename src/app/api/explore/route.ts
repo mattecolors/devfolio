@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import {
+  getGroupBlacklists,
+  filterGamesByFullGroupBlacklist,
+} from "@/lib/group-blacklist";
 
 const PER_PAGE = 12;
 
@@ -51,8 +55,10 @@ export async function GET(request: Request) {
       take: 500,
     });
 
+    const blacklists = await getGroupBlacklists();
+
     const enriched = users.map((u) => {
-      const allGames = u.games;
+      const allGames = filterGamesByFullGroupBlacklist(u.games, blacklists);
       const totalVisits = allGames.reduce((s, g) => s + Number(g.visits), 0);
       const topGame = allGames[0];
       const hasVerified = allGames.some(
@@ -65,7 +71,7 @@ export async function GET(request: Request) {
         avatarUrl: u.avatarUrl,
         tagline: u.tagline,
         totalVisits,
-        gameCount: u._count.games,
+        gameCount: allGames.length,
         topGameThumb: topGame?.thumbnailUrl ?? null,
         topGameTitle: topGame?.title ?? null,
         hasVerified,

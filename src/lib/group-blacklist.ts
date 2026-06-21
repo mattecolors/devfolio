@@ -4,6 +4,11 @@ import { enqueueUserResyncs } from "@/lib/throttled-resync";
 
 const BLACKLIST_CACHE_KEY = "group-blacklists:v1";
 const BLACKLIST_CACHE_TTL = 60;
+const GROUP_AFFECTED_CACHE_TTL = 90 * 24 * 3600;
+
+function groupAffectedCacheKey(groupId: string) {
+  return `group-blacklist-affected:${groupId}`;
+}
 
 export interface GroupBlacklistEntry {
   id: string;
@@ -65,18 +70,88 @@ export function parseRobloxGroupId(input: string): string | null {
   return match?.[1] ?? null;
 }
 
-export async function queueResyncForGroup(groupId: string): Promise<number> {
-  const games = await prisma.game.findMany({
+export function filterGamesByFullGroupBlacklist<
+  T extends { isGroupGame: boolean; groupId?: string | null },
+>(games: T[], blacklists: GroupBlacklistEntry[]): T[] {
+  const fullBlocked = new Set(
+    blacklists.filter((b) => b.mode === "full_group").map((b) => b.groupId)
+  );
+  if (fullBlocked.size === 0) return games;
+  return games.filter((g) => {
+    if (!g.isGroupGame || !g.groupId) return true;
+    return !fullBlocked.has(g.groupId);
+  });
+}
+
+export async function filterBlacklistedGames<
+  T extends { isGroupGame: boolean; groupId?: string | null },
+>(games: T[]): Promise<T[]> {
+  const blacklists = await getGroupBlacklists();
+  return filterGamesByFullGroupBlacklist(games, blacklists);
+}
+
+async function rememberGroupAffectedUsers(
+  groupId: string,
+  userIds: string[]
+): Promise<void> {
+  if (userIds.length === 0) return;
+  const key = groupAffectedCacheKey(groupId);
+  const existing = (await cacheGet<string[]>(key)) ?? [];
+  const merged = [...new Set([...existing, ...userIds])];
+  await cacheSet(key, merged, GROUP_AFFECTED_CACHE_TTL);
+}
+
+async function getRememberedAffectedUsers(groupId: string): Promise<string[]> {
+  return (await cacheGet<string[]>(groupAffectedCacheKey(groupId))) ?? [];
+}
+
+/** Remove persisted games and queue resyncs when a group is blacklisted. */
+export async function applyGroupBlacklistEffects(
+  groupId: string,
+  _mode: "full_group" | "specific_roles"
+): Promise<{ purged: number; queuedResyncs: number }> {
+  const affected = await prisma.game.findMany({
+    where: { groupId },
+    select: { userId: true },
+    distinct: ["userId"],
+  });
+  const affectedUserIds = affected.map((g) => g.userId);
+
+  // Drop stale group games; background resync re-adds only qualifying roles.
+  const result = await prisma.game.deleteMany({ where: { groupId } });
+  const purged = result.count;
+
+  if (affectedUserIds.length > 0) {
+    await rememberGroupAffectedUsers(groupId, affectedUserIds);
+  }
+
+  const queuedResyncs = await queueResyncForGroup(groupId, affectedUserIds);
+  return { purged, queuedResyncs };
+}
+
+export async function queueResyncForGroup(
+  groupId: string,
+  extraUserIds: string[] = []
+): Promise<number> {
+  const fromGames = await prisma.game.findMany({
     where: { groupId },
     select: { userId: true },
     distinct: ["userId"],
   });
 
-  const userIds = games.map((g) => g.userId);
-  if (userIds.length === 0) return 0;
+  const remembered = await getRememberedAffectedUsers(groupId);
+  const allUserIds = [
+    ...new Set([
+      ...fromGames.map((g) => g.userId),
+      ...extraUserIds,
+      ...remembered,
+    ]),
+  ];
+
+  if (allUserIds.length === 0) return 0;
 
   const users = await prisma.user.findMany({
-    where: { id: { in: userIds } },
+    where: { id: { in: allUserIds } },
     select: { id: true, robloxId: true, robloxUsername: true },
   });
 

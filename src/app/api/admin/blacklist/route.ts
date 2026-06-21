@@ -5,7 +5,7 @@ import {
   getGroupBlacklists,
   invalidateGroupBlacklistCache,
   parseRobloxGroupId,
-  queueResyncForGroup,
+  applyGroupBlacklistEffects,
 } from "@/lib/group-blacklist";
 import { fetchJsonWithRetry } from "@/lib/roblox-http";
 import { adminRouteError } from "@/lib/admin-route-error";
@@ -75,15 +75,18 @@ export async function POST(request: Request) {
     });
 
     await invalidateGroupBlacklistCache();
-    const queued = await queueResyncForGroup(groupId);
+    const { purged, queuedResyncs } = await applyGroupBlacklistEffects(
+      groupId,
+      body.mode
+    );
 
     await logAdminAction({
       action: "create_group_blacklist",
       adminId: admin.user.id,
-      details: { groupId, mode: body.mode, queuedResyncs: queued },
+      details: { groupId, mode: body.mode, queuedResyncs, purged },
     });
 
-    return NextResponse.json({ success: true, entry, queuedResyncs: queued });
+    return NextResponse.json({ success: true, entry, queuedResyncs, purged });
   } catch (err) {
     return adminRouteError("blacklist", err);
   }

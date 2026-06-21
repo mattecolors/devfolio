@@ -9,6 +9,7 @@ import {
 import { getMemberSinceYear, getAccountAge } from "@/lib/utils";
 import { getUserById } from "@/lib/roblox";
 import { buildPortfolioStats } from "@/lib/visit-stats";
+import { filterBlacklistedGames } from "@/lib/group-blacklist";
 
 function parseTheme(raw: unknown): ProfileTheme {
   if (!raw || typeof raw !== "object") return DEFAULT_THEME;
@@ -31,6 +32,7 @@ function dbGameToPortfolio(game: {
   verificationReason: string | null;
   isGroupGame: boolean;
   groupName: string | null;
+  groupId: string | null;
   isPrivate: boolean;
   lastSynced: Date;
   createdAt: Date;
@@ -64,6 +66,7 @@ function dbGameToPortfolio(game: {
         : undefined,
     isGroupGame: game.isGroupGame,
     groupName: game.groupName ?? undefined,
+    groupId: game.groupId ?? undefined,
     isPrivate: game.isPrivate,
     isSolo: !game.isGroupGame,
     createdAt: game.createdAt.toISOString(),
@@ -163,7 +166,8 @@ export async function buildProfileFromUser(
     // use fallback
   }
 
-  const games = user.games.map(dbGameToPortfolio);
+  const rawGames = user.games.map(dbGameToPortfolio);
+  const games = await filterBlacklistedGames(rawGames);
 
   const mergedTheme: ProfileTheme = {
     ...theme,

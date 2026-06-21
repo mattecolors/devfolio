@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { syncGamesFromRoblox } from "@/lib/game-sync";
+import { buildProfileFromDb } from "@/lib/profile-db";
 import {
   buildPortfolioProfile,
   invalidateUserGameCache,
@@ -6,7 +9,7 @@ import {
   lookupErrorMessage,
 } from "@/lib/roblox";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function GET(
   request: Request,
@@ -64,6 +67,44 @@ export async function GET(
       await invalidateUserGameCache(lookup.user.id, username);
     } else if (nocache && !quick && groupChunkIndex === undefined) {
       await invalidateUserGameCache(lookup.user.id, username);
+    }
+
+    if (refresh && groupChunkIndex === undefined && !quick) {
+      const claimed = await prisma.user.findFirst({
+        where: {
+          robloxUsername: { equals: username, mode: "insensitive" },
+        },
+        select: { id: true, robloxId: true, robloxUsername: true },
+      });
+
+      if (claimed) {
+        try {
+          await syncGamesFromRoblox(
+            claimed.id,
+            claimed.robloxId,
+            claimed.robloxUsername,
+            { force: true }
+          );
+        } catch (syncErr) {
+          console.error(
+            `[api/profile] claimed sync on refresh failed for ${username}:`,
+            syncErr
+          );
+        }
+
+        const dbProfile = await buildProfileFromDb(username);
+        if (dbProfile) {
+          console.log(
+            `[api/profile] ${username}: refreshed claimed profile, ` +
+              `${dbProfile.games.length} games (persisted)`
+          );
+          return NextResponse.json(dbProfile, {
+            headers: {
+              "Cache-Control": "no-store, no-cache, must-revalidate",
+            },
+          });
+        }
+      }
     }
 
     const profile = await buildPortfolioProfile(username, undefined, {

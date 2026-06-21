@@ -11,7 +11,7 @@ export function Badge({ variant, className }: BadgeProps) {
       <span
         className={cn(
           "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider",
-          "bg-teal/15 text-teal border border-teal/25",
+          "bg-verified-subtle text-verified border border-verified/25",
           className
         )}
       >

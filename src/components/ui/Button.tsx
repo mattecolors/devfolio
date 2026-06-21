@@ -10,7 +10,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    "bg-accent text-accent-text font-medium hover:opacity-90 active:opacity-80",
+    "bg-accent text-accent-text font-medium hover:bg-accent-hover active:opacity-90",
   ghost:
     "text-content-2 hover:text-content-1 bg-transparent",
 };

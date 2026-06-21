@@ -56,7 +56,7 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
           <div className="absolute bottom-3.5 left-3.5 right-3.5">
             <div className="h-2 w-full rounded-full overflow-hidden bg-zinc-200/80 dark:bg-zinc-800/80">
               <div
-                className="h-full rounded-full bg-[#34d399]"
+                className="h-full rounded-full bg-accent"
                 style={{ width: likeWidth }}
               />
             </div>
@@ -88,14 +88,14 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
           </div>
 
           <div className="mt-4 pt-4 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#34d399]">
+            <span className="text-[12px] font-medium text-verified">
               Verified ✓
             </span>
             <Link
               href={game.playUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[13px] text-zinc-600 dark:text-zinc-400 hover:text-[#34d399] transition-colors"
+              className="text-[13px] text-zinc-600 dark:text-zinc-400 hover:text-accent transition-colors"
             >
               Play →
             </Link>

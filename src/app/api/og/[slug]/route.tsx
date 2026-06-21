@@ -34,7 +34,7 @@ export async function GET(
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #09090b 0%, #18181b 100%)",
+          background: "linear-gradient(135deg, #1a1a1d 0%, #232527 100%)",
           padding: "60px",
           fontFamily: "sans-serif",
         }}
@@ -45,12 +45,12 @@ export async function GET(
               width: "36px",
               height: "36px",
               borderRadius: "8px",
-              background: "rgba(52, 211, 153, 0.15)",
-              border: "1px solid rgba(52, 211, 153, 0.25)",
+              background: "rgba(226, 35, 26, 0.15)",
+              border: "1px solid rgba(226, 35, 26, 0.25)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#34d399",
+              color: "#e2231a",
               fontSize: "14px",
               fontWeight: 700,
             }}
@@ -77,7 +77,7 @@ export async function GET(
               >
                 {profile.displayName}
               </span>
-              <span style={{ fontSize: "24px", color: "#34d399" }}>
+              <span style={{ fontSize: "24px", color: "#e2231a" }}>
                 {formatNumber(profile.stats.totalVisits)} visits
               </span>
               <span style={{ fontSize: "20px", color: "#a1a1aa" }}>

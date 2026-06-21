@@ -22,8 +22,13 @@ const config: Config = {
         },
         accent: {
           DEFAULT: "var(--accent)",
+          hover: "var(--accent-hover)",
           subtle: "var(--accent-subtle)",
           text: "var(--accent-text)",
+        },
+        verified: {
+          DEFAULT: "var(--verified)",
+          subtle: "var(--verified-subtle)",
         },
         warm: {
           DEFAULT: "var(--warm)",
@@ -39,8 +44,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        display: ["var(--font-display)", "system-ui", "sans-serif"],
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       fontSize: {
@@ -49,7 +54,6 @@ const config: Config = {
       },
       animation: {
         shimmer: "shimmer 2s infinite linear",
-        ticker: "ticker 30s linear infinite",
         "ring-draw": "ringDraw 0.6s ease-out forwards",
         "float-slow": "floatSlow 8s ease-in-out infinite",
         "float-slower": "floatSlow 12s ease-in-out infinite",
@@ -58,10 +62,6 @@ const config: Config = {
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
-        },
-        ticker: {
-          "0%": { transform: "translateX(0)" },
-          "100%": { transform: "translateX(-33.333%)" },
         },
         ringDraw: {
           "0%": { strokeDashoffset: "283" },

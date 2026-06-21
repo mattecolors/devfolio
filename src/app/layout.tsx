@@ -1,24 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Syne } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { AppChrome } from "@/components/layout/AppChrome";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
 import { getAppUrl } from "@/lib/app-url";
-
-const syne = Syne({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-  weight: ["600", "700", "800"],
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -52,7 +40,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1a1d" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -65,9 +53,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={GeistSans.variable}>
       <body
-        className={`${syne.variable} ${inter.variable} ${jetbrains.variable} font-sans antialiased bg-surface text-content-1`}
+        className={`${GeistSans.className} ${jetbrains.variable} font-sans antialiased bg-surface text-content-1`}
       >
         <ThemeProvider>
           <AuthProvider>

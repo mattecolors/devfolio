@@ -276,7 +276,7 @@ export function ExploreClient({ featured }: ExploreClientProps) {
                 <div className="flex items-center gap-2 mt-2">
                   <span className="text-[10px] text-accent">On DevFolio</span>
                   {p.hasVerified && (
-                    <span className="text-[10px] text-accent">Verified ✓</span>
+                    <span className="text-[10px] text-verified">Verified ✓</span>
                   )}
                 </div>
               </Link>

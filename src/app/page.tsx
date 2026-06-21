@@ -1,5 +1,4 @@
 import { HeroSection } from "@/components/landing/HeroSection";
-import { StatTicker } from "@/components/landing/StatTicker";
 import { FeaturedProfiles } from "@/components/landing/FeaturedProfiles";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { AboutSection } from "@/components/landing/AboutSection";
@@ -17,7 +16,6 @@ export default async function HomePage() {
     <main className="min-h-screen pb-16 sm:pb-0">
       <HomeScrollHandler />
       <HeroSection heroGame={heroGame} />
-      <StatTicker />
       <FeaturedProfiles />
       <HowItWorks />
       <AboutSection />

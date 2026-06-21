@@ -8,7 +8,7 @@ const GENRE_COLORS: Record<string, string> = {
   "Sci-Fi": "bg-blue-500/10 text-blue-400 border-blue-500/20",
   Fantasy: "bg-purple-500/10 text-purple-400 border-purple-500/20",
   Sports: "bg-lime-500/10 text-lime-400 border-lime-500/20",
-  Building: "bg-teal-500/10 text-teal-400 border-teal-500/20",
+  Building: "bg-slate-500/10 text-slate-400 border-slate-500/20",
   Military: "bg-stone-500/10 text-stone-400 border-stone-500/20",
   "Town and City": "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
 };

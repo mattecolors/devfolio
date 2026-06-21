@@ -305,7 +305,7 @@ function PlatformPanel({
               {socialDisplayLabel(connection, config.id)}
             </span>
             {connection.verified && (
-              <span className="text-accent text-xs ml-2">Verified ✓</span>
+              <span className="text-verified text-xs ml-2">Verified ✓</span>
             )}
           </p>
           <Button

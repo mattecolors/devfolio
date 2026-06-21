@@ -79,7 +79,7 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
           transition={{ delay: 0.3 }}
           className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-850 border border-white/[0.06] text-xs text-slate-400"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-teal" />
+          <span className="w-1.5 h-1.5 rounded-full bg-verified" />
           {profile.accountAge}
         </motion.div>
       </div>
@@ -127,7 +127,7 @@ function StatsBar({ profile }: { profile: PortfolioProfile }) {
         >
           <div className="flex items-center gap-1.5">
             {stat.live && stat.value > 0 && (
-              <span className="w-1.5 h-1.5 rounded-full bg-teal animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-verified animate-pulse" />
             )}
             <AnimatedCounter
               value={stat.value}

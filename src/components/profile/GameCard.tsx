@@ -19,7 +19,7 @@ function verificationLabel(game: PortfolioGame): {
   className: string;
 } {
   if (game.verificationStatus === "verified") {
-    return { text: "Verified ✓", className: "text-accent font-medium" };
+    return { text: "Verified ✓", className: "text-verified font-medium" };
   }
   if (
     game.verificationStatus === "role_mismatch" ||

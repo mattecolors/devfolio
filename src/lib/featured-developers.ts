@@ -84,8 +84,8 @@ export const FEATURED_PROFILES_META = [
     tagline: "Creator of Natural Disaster Survival",
     visits: "4.3B",
     letter: "S",
-    avatarBg: "#e2231a",
-    gameFallbackColors: ["#a81a14", "#c91d15", "#e2231a"],
+    avatarBg: "#00a2ff",
+    gameFallbackColors: ["#006bb3", "#008cd9", "#00a2ff"],
   },
   {
     username: "alexnewtron",

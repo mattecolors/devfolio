@@ -13,9 +13,9 @@
   --text-1: #1a1a1d;
   --text-2: #5c5c61;
   --text-3: #97979c;
-  --accent: #e2231a;
-  --accent-hover: #c91d15;
-  --accent-subtle: #e2231a10;
+  --accent: #00a2ff;
+  --accent-hover: #008cd9;
+  --accent-subtle: #00a2ff12;
   --accent-text: #ffffff;
   --verified: #22c55e;
   --verified-subtle: #22c55e26;
@@ -34,9 +34,9 @@
   --text-1: #f2f2f2;
   --text-2: #a8a8ad;
   --text-3: #6b6b70;
-  --accent: #e2231a;
-  --accent-hover: #c91d15;
-  --accent-subtle: #e2231a15;
+  --accent: #00a2ff;
+  --accent-hover: #008cd9;
+  --accent-subtle: #00a2ff18;
   --accent-text: #ffffff;
   --verified: #22c55e;
   --verified-subtle: #22c55e26;

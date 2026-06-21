@@ -45,6 +45,7 @@ export function AvatarRing({
           fallbackLetter={fallbackLetter}
           className="object-cover"
           priority
+          sizes={`${size}px`}
         />
       </div>
     </div>

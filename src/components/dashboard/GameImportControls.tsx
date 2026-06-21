@@ -147,7 +147,7 @@ export function GameImportControls({
               />
               <div className="w-10 h-10 rounded-lg border border-line overflow-hidden relative shrink-0 bg-surface-subtle">
                 {game.thumbnailUrl ? (
-                  <Image src={game.thumbnailUrl} alt="" fill className="object-cover" sizes="40px" />
+                  <Image src={game.thumbnailUrl} alt="" fill className="object-cover" sizes="40px" unoptimized />
                 ) : null}
               </div>
               <div className="flex-1 min-w-0">

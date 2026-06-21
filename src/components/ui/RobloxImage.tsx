@@ -63,6 +63,7 @@ export function RobloxImage({
       className={className}
       sizes={sizes}
       priority={priority}
+      unoptimized
       onLoad={onLoad}
       onError={() => setFailed(true)}
     />

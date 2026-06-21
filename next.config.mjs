@@ -6,6 +6,12 @@ const RBXCDN_HOSTS = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    // Roblox thumbnails rarely change — long TTL cuts repeat transformations.
+    minimumCacheTTL: 2678400,
+    formats: ["image/webp"],
+    qualities: [75],
+    deviceSizes: [96, 150, 200, 380, 512],
+    imageSizes: [40, 48, 56, 96, 150, 200],
     remotePatterns: [
       { protocol: "https", hostname: "**.rbxcdn.com" },
       { protocol: "https", hostname: "**.roblox.com" },

@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { motion } from "framer-motion";
 import type { PortfolioProfile } from "@/types";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
+import { RobloxImage } from "@/components/ui/RobloxImage";
 import { formatNumber, formatRelativeTime } from "@/lib/utils";
 
 interface ProfileHeroProps {
@@ -31,12 +31,14 @@ export function ProfileHero({ profile }: ProfileHeroProps) {
           />
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-slate-800 bg-slate-850">
             {profile.avatarUrl ? (
-              <Image
+              <RobloxImage
                 src={profile.avatarUrl}
                 alt={profile.displayName}
                 fill
+                fallbackLetter={profile.displayName[0] ?? "?"}
                 className="object-cover"
                 priority
+                sizes="112px"
               />
             ) : (
               <div className="w-full h-full skeleton" />

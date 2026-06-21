@@ -163,6 +163,7 @@ export function OnboardingWizard({
                     width={80}
                     height={80}
                     className="rounded-full"
+                    unoptimized
                   />
                 ) : (
                   <div className="w-20 h-20 rounded-full bg-surface-subtle" />

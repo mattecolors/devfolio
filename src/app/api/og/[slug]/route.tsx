@@ -45,12 +45,12 @@ export async function GET(
               width: "36px",
               height: "36px",
               borderRadius: "8px",
-              background: "rgba(0, 162, 255, 0.15)",
-              border: "1px solid rgba(0, 162, 255, 0.28)",
+              background: "rgba(51, 95, 255, 0.15)",
+              border: "1px solid rgba(51, 95, 255, 0.28)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#00a2ff",
+              color: "#335fff",
               fontSize: "14px",
               fontWeight: 700,
             }}
@@ -77,7 +77,7 @@ export async function GET(
               >
                 {profile.displayName}
               </span>
-              <span style={{ fontSize: "24px", color: "#00a2ff" }}>
+              <span style={{ fontSize: "24px", color: "#335fff" }}>
                 {formatNumber(profile.stats.totalVisits)} visits
               </span>
               <span style={{ fontSize: "20px", color: "#a1a1aa" }}>

@@ -5,12 +5,12 @@ export const THEME_PRESETS: Record<
   AccentPreset | "paper",
   { name: string; bgColor: string; accentColor: string; light?: boolean }
 > = {
-  midnight: { name: "Midnight", bgColor: "#1a1a1d", accentColor: "#00a2ff" },
+  midnight: { name: "Midnight", bgColor: "#1a1a1d", accentColor: "#335fff" },
   aurora: { name: "Aurora", bgColor: "#0d0d1a", accentColor: "#818cf8" },
   ember: { name: "Ember", bgColor: "#0f0900", accentColor: "#f97316" },
   glacier: { name: "Glacier", bgColor: "#0a0f14", accentColor: "#38bdf8" },
-  paper: { name: "Paper", bgColor: "#f7f7f8", accentColor: "#00a2ff", light: true },
-  custom: { name: "Custom", bgColor: "#1a1a1d", accentColor: "#00a2ff" },
+  paper: { name: "Paper", bgColor: "#f7f7f8", accentColor: "#335fff", light: true },
+  custom: { name: "Custom", bgColor: "#1a1a1d", accentColor: "#335fff" },
 };
 
 export interface StoredTheme extends ProfileTheme {
@@ -25,7 +25,7 @@ export function themeToCssVars(theme: StoredTheme): CSSProperties {
   const preset = theme.preset ?? theme.accentPreset;
   const presetDef = THEME_PRESETS[preset as keyof typeof THEME_PRESETS];
   const bg = theme.bgColor ?? presetDef?.bgColor ?? "#1a1a1d";
-  const accent = theme.accentColor ?? presetDef?.accentColor ?? "#00a2ff";
+  const accent = theme.accentColor ?? presetDef?.accentColor ?? "#335fff";
   const isLight = preset === "paper" || presetDef?.light;
 
   return {

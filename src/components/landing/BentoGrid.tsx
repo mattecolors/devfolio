@@ -9,7 +9,7 @@ const EXAMPLE_PROFILES = [
     displayName: "Scripted",
     visits: 45_200_000,
     games: 8,
-    accent: "#00a2ff",
+    accent: "#335fff",
     gradient: "from-teal-500/20 to-slate-850",
   },
   {

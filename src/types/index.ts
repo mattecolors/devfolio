@@ -159,8 +159,8 @@ export const ACCENT_PRESETS: Record<
 > = {
   midnight: {
     name: "Midnight",
-    color: "#00a2ff",
-    gradient: "from-sky-500/20 via-slate-900 to-slate-950",
+    color: "#335fff",
+    gradient: "from-blue-600/20 via-slate-900 to-slate-950",
   },
   aurora: {
     name: "Aurora",
@@ -179,14 +179,14 @@ export const ACCENT_PRESETS: Record<
   },
   custom: {
     name: "Custom",
-    color: "#00a2ff",
-    gradient: "from-sky-500/20 via-slate-900 to-slate-950",
+    color: "#335fff",
+    gradient: "from-blue-600/20 via-slate-900 to-slate-950",
   },
 };
 
 export const DEFAULT_THEME: ProfileTheme = {
   layout: "grid",
-  accentColor: "#00a2ff",
+  accentColor: "#335fff",
   accentPreset: "midnight",
   background: {
     type: "noise",

@@ -26,12 +26,13 @@ const SAMPLE_GAMES = [
   { title: "Brookhaven", genre: "Town" },
 ];
 
-function previewTextColor(bgColor: string) {
-  return bgColor === "#f8f8fc" ? "#09090b" : "#fafafa";
+// Colors come from the theme's CSS variables so every preset (light or dark) stays readable.
+function previewTextColor(_bgColor?: string) {
+  return "var(--text-1)";
 }
 
-function previewMutedColor(bgColor: string) {
-  return bgColor === "#f8f8fc" ? "#52525b" : "#a1a1aa";
+function previewMutedColor(_bgColor?: string) {
+  return "var(--text-2)";
 }
 
 function PreviewGameCard({
@@ -62,7 +63,7 @@ function PreviewGameCard({
           cardStyleClass(cardStyle)
         )}
       >
-        <div className="w-10 h-10 rounded-md bg-black/25 shrink-0" />
+        <div className="w-10 h-10 rounded-md bg-[var(--bg-subtle)] shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold truncate" style={{ color: text }}>
             {title}
@@ -80,13 +81,13 @@ function PreviewGameCard({
       <div
         className={cn("flex rounded-xl overflow-hidden", cardStyleClass(cardStyle))}
       >
-        <div className="w-20 shrink-0 bg-black/25 min-h-[72px]" />
+        <div className="w-20 shrink-0 bg-[var(--bg-subtle)] min-h-[72px]" />
         <div className="p-2 flex-1 min-w-0">
           <p className="text-xs font-semibold truncate" style={{ color: text }}>
             {title}
           </p>
           <p className="text-[10px] mt-1" style={{ color: muted }}>
-            {genre} · Verified ✓
+            {genre} · Verified
           </p>
         </div>
       </div>
@@ -103,7 +104,7 @@ function PreviewGameCard({
     >
       <div
         className={cn(
-          "bg-black/25",
+          "bg-[var(--bg-subtle)]",
           layout === "bento" && index === 0 ? "h-16" : "h-12"
         )}
       />
@@ -111,8 +112,8 @@ function PreviewGameCard({
         <p className="text-xs font-semibold truncate" style={{ color: text }}>
           {title}
         </p>
-        <p className="text-[10px] mt-0.5" style={{ color: accentColor }}>
-          Verified ✓
+        <p className="text-[10px] mt-0.5" style={{ color: "var(--accent)" }}>
+          Verified
         </p>
       </div>
     </div>
@@ -141,7 +142,7 @@ export function CustomizeLivePreview({
       data-profile-theme=""
       data-font-pair={fontPair}
       style={vars}
-      className="rounded-xl border border-line overflow-hidden"
+      className="rounded-2xl border border-[var(--border)] overflow-hidden transition-colors duration-500"
     >
       <div className="p-5">
         <div className="flex items-center gap-3 mb-3">

@@ -9,9 +9,8 @@ import { Reveal } from "@/components/ui/Reveal";
 function ConnectArt() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 h-full">
-      <div className="w-full max-w-[220px] h-11 rounded-xl bg-content-1 text-surface flex items-center justify-center gap-2 text-[13px] font-medium shadow-lg">
-        <RobloxIcon color="ffffff" className="dark:hidden" />
-        <RobloxIcon color="0b0c10" className="hidden dark:block" />
+      <div className="w-full max-w-[220px] h-11 rounded-full bg-accent text-accent-text flex items-center justify-center gap-2 text-[13px] font-medium shadow-[0_12px_30px_-12px_var(--glow)]">
+        <RobloxIcon color="ffffff" />
         Continue with Roblox
       </div>
       <div className="flex items-center gap-2 text-[12px] text-content-3">

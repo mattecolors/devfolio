@@ -5,14 +5,14 @@
 :root {
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-geist-sans);
-  --bg: #ffffff;
-  --bg-raised: #f7f7f8;
-  --bg-subtle: #efeff0;
-  --border: #e2e2e4;
-  --border-subtle: #00000008;
-  --text-1: #1a1a1d;
-  --text-2: #5c5c61;
-  --text-3: #97979c;
+  --bg: #f4f6fb;
+  --bg-raised: #ffffff;
+  --bg-subtle: #eaeef7;
+  --border: #dde3ef;
+  --border-subtle: #0b1a4a0a;
+  --text-1: #0d1220;
+  --text-2: #4b5468;
+  --text-3: #858da0;
   --accent: #335fff;
   --accent-hover: #2a52e6;
   --accent-subtle: #335fff12;
@@ -23,8 +23,8 @@
   --warm-subtle: #fbbf2418;
   --info: #2563eb;
   --info-subtle: #60a5fa18;
-  --glow: #335fff33;
-  --grid-line: #0000000d;
+  --glow: #335fff40;
+  --grid-line: #1b2a6a12;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
@@ -76,13 +76,13 @@
   color: var(--text-1);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([data-bare]),
 textarea,
 select {
   transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([data-bare]):focus,
 textarea:focus,
 select:focus {
   outline: none;
@@ -106,7 +106,7 @@ html {
 body {
   background-color: var(--bg);
   color: var(--text-1);
-  font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+  font-feature-settings: "rlig" 1, "calt" 1;
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 
@@ -217,6 +217,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .df-rise { animation: none; }
   .df-motion-off { animation: none !important; transition: none !important; }
+}
+
+/* light mode: give surfaces some depth so it isn't flat */
+:root:not(.dark) .surface-card,
+:root:not(.dark) .spot-card {
+  box-shadow: 0 1px 2px rgba(16, 24, 56, 0.04), 0 10px 30px -14px rgba(16, 24, 56, 0.12);
+}
+:root:not(.dark) .glass {
+  background: color-mix(in srgb, #ffffff 78%, transparent);
+}
+:root:not(.dark) body {
+  background-image: radial-gradient(1200px 600px at 50% -200px, #335fff14, transparent);
+  background-repeat: no-repeat;
 }
 
 @layer components {

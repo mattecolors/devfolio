@@ -12,7 +12,7 @@ export default async function DashboardLayout({
   await requireProtectedSession("dashboard/layout");
 
   return (
-    <div className="relative min-h-screen bg-surface flex flex-col">
+    <div className="relative min-h-screen bg-surface flex flex-col -mt-14 pt-14">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] overflow-hidden" aria-hidden>
         <div className="absolute inset-0 blueprint" />
         <div

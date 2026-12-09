@@ -287,7 +287,8 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
             My Games
           </h1>
           <p className="text-sm text-content-2 mt-1">
-            {games.length} games synced · drag to reorder · hide games you
+            <span className="font-medium text-content-1">{games.length}</span>{" "}
+            {games.length === 1 ? "game" : "games"} synced · drag to reorder · hide games you
             don&apos;t want on your public portfolio
             {hiddenCount > 0 && (
               <span className="text-red-400">

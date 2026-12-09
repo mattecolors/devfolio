@@ -31,13 +31,21 @@ export function Navbar() {
     <nav className="fixed top-0 inset-x-0 z-50 h-14 pointer-events-none">
       <div
         className={cn(
-          "pointer-events-auto mx-auto h-full flex items-center justify-between transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "absolute inset-0 glass border-b border-[var(--border-subtle)] transition-opacity duration-500",
+          scrolled ? "opacity-0" : "opacity-100"
+        )}
+        style={{ background: "color-mix(in srgb, var(--bg) 55%, transparent)" }}
+        aria-hidden
+      />
+      <div
+        className={cn(
+          "relative pointer-events-auto mx-auto h-full grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
           scrolled
             ? "max-w-4xl mt-2 h-12 px-2 pl-4 rounded-full glass border border-line shadow-[0_10px_40px_-18px_rgba(0,0,0,0.45)]"
-            : "max-w-6xl px-4 sm:px-6 border-b border-transparent"
+            : "max-w-6xl px-4 sm:px-6"
         )}
       >
-        <Link href="/" className="flex items-center" aria-label="DevFolio home">
+        <Link href="/" className="flex items-center justify-self-start" aria-label="DevFolio home">
           <Wordmark />
         </Link>
 
@@ -53,7 +61,7 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 justify-self-end">
           <ThemeToggle />
           <AuthNavActions />
         </div>

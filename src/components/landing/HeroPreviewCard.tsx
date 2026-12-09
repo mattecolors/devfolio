@@ -43,6 +43,27 @@ function Sparkline() {
   );
 }
 
+/** Generic blocky avatar for the mock profile card. */
+function MockAvatar() {
+  return (
+    <svg viewBox="0 0 44 44" className="w-11 h-11 shrink-0 rounded-full ring-2 ring-surface-raised" aria-hidden>
+      <defs>
+        <linearGradient id="df-av" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7c9bff" />
+          <stop offset="1" stopColor="#335fff" />
+        </linearGradient>
+      </defs>
+      <rect width="44" height="44" fill="url(#df-av)" />
+      <rect x="11" y="31" width="22" height="16" rx="5" fill="#1b2a6b" />
+      <rect x="13" y="10" width="18" height="18" rx="5" fill="#ffd9b8" />
+      <rect x="12" y="8" width="20" height="6" rx="3" fill="#2a1f1a" />
+      <rect x="17.2" y="17.5" width="2.4" height="3.6" rx="1.2" fill="#1d1d1f" />
+      <rect x="24.4" y="17.5" width="2.4" height="3.6" rx="1.2" fill="#1d1d1f" />
+      <path d="M18.5 23.6c1.9 1.6 5.1 1.6 7 0" stroke="#1d1d1f" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const cardBase =
   "rounded-2xl border border-line bg-surface-raised shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)] text-left";
 
@@ -83,13 +104,13 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
         className="absolute left-0 top-12 w-[260px] hidden md:block"
       >
         <div className={cn(cardBase, "p-5 -rotate-[7deg] opacity-95")}>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-accent to-[#7c9bff] ring-2 ring-surface-raised" />
-            <div>
+          <div className="flex items-center gap-3 min-w-0">
+            <MockAvatar />
+            <div className="min-w-0">
               <div className="flex items-center gap-1 text-[14px] font-semibold text-content-1">
                 yourname <BadgeCheck size={14} className="text-accent" />
               </div>
-              <div className="text-[12px] text-content-3 font-mono">devfolio.lol/users/yourname</div>
+              <div className="text-[11.5px] text-content-3 font-mono truncate">devfolio.lol/users/yourname</div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 mt-5">
@@ -104,8 +125,8 @@ export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-line px-3 h-9 text-[12px] text-content-2">
-            <span className="font-mono truncate">devfolio.lol/users/yourname</span>
+          <div className="mt-4 flex items-center justify-between gap-2 min-w-0 rounded-xl border border-line px-3 h-9 text-[12px] text-content-2">
+            <span className="font-mono truncate min-w-0">devfolio.lol/users/yourname</span>
             <Copy size={13} className="text-content-3" />
           </div>
         </div>

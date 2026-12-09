@@ -199,7 +199,7 @@ export function OnboardingWizard({
               <div className="surface-card p-5">
                 {gameCount > 0 ? (
                   <p className="text-content-1 font-medium text-center">
-                    {gameCount} games synced
+                    {gameCount}{" "}games synced
                     {importGames.length > 0 && (
                       <span className="text-content-3 font-normal">
                         {" "}

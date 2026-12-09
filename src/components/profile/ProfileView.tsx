@@ -138,7 +138,7 @@ export function ProfileView({
   }, [profile.games]);
 
   return (
-    <ProfileThemeWrapper theme={profile.theme} className="relative overflow-x-clip">
+    <ProfileThemeWrapper theme={profile.theme} className="relative overflow-x-clip -mt-14 pt-14">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] overflow-hidden" aria-hidden>
         {bannerThumb && (
           // eslint-disable-next-line @next/next/no-img-element

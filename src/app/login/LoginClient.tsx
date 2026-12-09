@@ -133,10 +133,9 @@ export function LoginClient({ authError }: LoginClientProps) {
               <button
                 type="button"
                 onClick={handleRobloxSignIn}
-                className="w-full h-12 rounded-full bg-content-1 text-surface font-medium text-[15px] inline-flex items-center justify-center gap-2.5 hover:opacity-90 active:scale-[0.98] transition-all shadow-[0_14px_40px_-16px_rgba(0,0,0,0.6)]"
+                className="w-full h-12 rounded-full bg-accent text-accent-text font-medium text-[15px] inline-flex items-center justify-center gap-2.5 hover:bg-accent-hover active:scale-[0.98] transition-all shadow-[0_14px_40px_-16px_var(--glow)]"
               >
-                <RobloxIcon color="ffffff" className="w-[18px] h-[18px] dark:hidden" />
-                <RobloxIcon color="0b0c10" className="w-[18px] h-[18px] hidden dark:block" />
+                <RobloxIcon color="ffffff" className="w-[18px] h-[18px]" />
                 Continue with Roblox
               </button>
               <p className="text-xs text-content-3 text-center">

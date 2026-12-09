@@ -18,7 +18,7 @@ export function PageHeader({
   size?: "lg" | "md";
 }) {
   return (
-    <header className={cn("relative overflow-hidden border-b border-line", className)}>
+    <header className={cn("relative overflow-hidden border-b border-line -mt-14 pt-14", className)}>
       <div className="absolute inset-0 blueprint pointer-events-none" aria-hidden />
       <div
         className="absolute left-1/2 -top-1/2 w-[900px] h-[600px] -translate-x-1/2 rounded-full pointer-events-none"

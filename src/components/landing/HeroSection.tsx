@@ -32,9 +32,14 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
   };
 
   return (
-    <section className="relative overflow-hidden border-b border-line">
-      {/* backdrop */}
-      <div className="absolute inset-0 blueprint pointer-events-none" aria-hidden />
+    <section className="relative overflow-hidden -mt-14 pt-14">
+      {/* backdrop, faded out at the bottom so nothing ends in a hard edge */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ maskImage: "linear-gradient(to bottom, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, black 55%, transparent 100%)" }}
+        aria-hidden
+      >
+      <div className="absolute inset-0 blueprint" />
       <div
         className="absolute left-1/2 top-[-30%] w-[1100px] h-[900px] -translate-x-1/2 rounded-full pointer-events-none opacity-70 dark:opacity-100"
         style={{ background: "radial-gradient(closest-side, var(--glow), transparent)" }}
@@ -47,8 +52,8 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
           animation: "df-sweep 24s linear infinite",
           maskImage: "radial-gradient(closest-side, black 40%, transparent 70%)",
         }}
-        aria-hidden
       />
+      </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-6 text-center">
         <Link
@@ -92,6 +97,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
               devfolio.lol/users/
             </span>
             <input
+              data-bare
               name="username"
               type="text"
               value={value}
@@ -100,7 +106,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
               autoComplete="off"
               spellCheck={false}
               aria-label="Roblox username"
-              className="flex-1 min-w-0 h-full bg-transparent font-mono text-[14px] text-content-1 placeholder:text-content-3 focus:outline-none px-1"
+              className="flex-1 min-w-0 h-full bg-transparent border-0 shadow-none appearance-none font-mono text-[14px] text-content-1 placeholder:text-content-3 focus:outline-none focus:ring-0 px-0"
             />
             <button
               type="submit"

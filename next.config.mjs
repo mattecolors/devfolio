@@ -6,8 +6,8 @@ const RBXCDN_HOSTS = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingIncludes: {
-    "/api/og/[slug]": ["./assets/fonts/**"],
-    "/opengraph-image": ["./assets/fonts/**"],
+    "/api/og/[slug]": ["./assets/fonts/**", "./node_modules/next/dist/compiled/@vercel/og/**"],
+    "/opengraph-image": ["./assets/fonts/**", "./node_modules/next/dist/compiled/@vercel/og/**"],
   },
   images: {
     // Roblox thumbnails rarely change — long TTL cuts repeat transformations.

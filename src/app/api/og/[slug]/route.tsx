@@ -1,4 +1,4 @@
-import { ImageResponse } from "@vercel/og";
+import { ImageResponse } from "next/og";
 import { getShareCard } from "@/lib/share-card";
 import { formatNumber } from "@/lib/utils";
 import { BLANK_AVATAR_SVG, LOGO_SVG, loadOgFonts, toDataUri } from "@/lib/og-assets";

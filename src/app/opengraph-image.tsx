@@ -1,4 +1,4 @@
-import { ImageResponse } from "@vercel/og";
+import { ImageResponse } from "next/og";
 import { LOGO_SVG, loadOgFonts } from "@/lib/og-assets";
 
 /* eslint-disable @next/next/no-img-element -- @vercel/og requires native img */

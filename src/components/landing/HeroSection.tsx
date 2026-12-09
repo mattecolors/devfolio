@@ -2,114 +2,132 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/Button";
+import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { HeroPreviewCard } from "@/components/landing/HeroPreviewCard";
-import { BackgroundDecor } from "@/components/ui/BackgroundDecor";
 import type { HeroGameData } from "@/lib/hero-game";
 import { profilePath } from "@/lib/profile-path";
+import { cn } from "@/lib/utils";
 
 interface HeroSectionProps {
   heroGame: HeroGameData;
 }
 
+const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
+
 export function HeroSection({ heroGame }: HeroSectionProps) {
   const router = useRouter();
-
-  const goToProfile = (username: string) => {
-    router.push(profilePath(username));
-  };
+  const [value, setValue] = useState("");
+  const [shake, setShake] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const input = form.elements.namedItem("username") as HTMLInputElement;
-    const trimmed = input?.value.trim() ?? "";
-
-    if (!trimmed) {
+    const trimmed = value.trim().replace(/^@/, "");
+    if (!USERNAME_RE.test(trimmed)) {
+      setShake(true);
+      setTimeout(() => setShake(false), 450);
       return;
     }
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(trimmed)) {
-      return;
-    }
-    goToProfile(trimmed);
+    router.push(profilePath(trimmed));
   };
 
   return (
-    <section className="relative min-h-[85vh] flex items-center noise-texture border-b border-line overflow-visible">
-      <div className="absolute inset-0 dot-grid pointer-events-none" />
-      <BackgroundDecor />
+    <section className="relative overflow-hidden border-b border-line">
+      {/* backdrop */}
+      <div className="absolute inset-0 blueprint pointer-events-none" aria-hidden />
+      <div
+        className="absolute left-1/2 top-[-30%] w-[1100px] h-[900px] -translate-x-1/2 rounded-full pointer-events-none opacity-70 dark:opacity-100"
+        style={{ background: "radial-gradient(closest-side, var(--glow), transparent)" }}
+        aria-hidden
+      />
+      <div
+        className="absolute left-1/2 top-[38%] w-[1400px] h-[1400px] -translate-x-1/2 pointer-events-none opacity-[0.35] dark:opacity-60 df-motion-off"
+        style={{
+          background: "conic-gradient(from 0deg, transparent 0deg, var(--accent-subtle) 40deg, transparent 90deg)",
+          animation: "df-sweep 24s linear infinite",
+          maskImage: "radial-gradient(closest-side, black 40%, transparent 70%)",
+        }}
+        aria-hidden
+      />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 w-full py-10 sm:py-12">
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="mx-auto lg:mx-0 w-full max-w-lg lg:max-w-none"
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-6 text-center">
+        <Link
+          href="/explore"
+          className="df-rise inline-flex items-center gap-2 h-8 pl-1 pr-3 rounded-full glass border border-line text-[12.5px] text-content-2 hover:text-content-1 transition-colors"
+          style={{ ["--d" as string]: 0 }}
+        >
+          <span className="h-6 px-2.5 inline-flex items-center rounded-full bg-accent text-accent-text text-[11px] font-semibold">
+            New
+          </span>
+          Verified group contributions
+          <ArrowRight size={13} />
+        </Link>
+
+        <h1
+          className="df-rise mt-6 font-display font-semibold text-content-1 tracking-[-0.045em] leading-[0.98] text-[clamp(2.6rem,7.4vw,5.6rem)] text-balance"
+          style={{ ["--d" as string]: 80 }}
+        >
+          Your games deserve
+          <br />
+          <span className="text-gradient-accent">a real portfolio.</span>
+        </h1>
+
+        <p
+          className="df-rise mt-5 text-base sm:text-lg text-content-2 leading-relaxed max-w-xl mx-auto text-balance"
+          style={{ ["--d" as string]: 160 }}
+        >
+          Live stats, verified contributions and one link to share. Built for Roblox developers, by Roblox developers.
+        </p>
+
+        <div id="get-started" className="df-rise mt-8 scroll-mt-28" style={{ ["--d" as string]: 240 }}>
+          <form
+            onSubmit={handleSubmit}
+            className={cn(
+              "group mx-auto flex items-center max-w-[480px] h-14 pl-4 pr-1.5 rounded-full glass border border-line",
+              "shadow-[0_20px_60px_-28px_var(--glow)] focus-within:border-accent transition-colors",
+              shake && "animate-[df-shake_0.45s_ease]"
+            )}
           >
-            <p className="text-[11px] text-content-3 tracking-[0.2em] uppercase mb-4 text-center lg:text-left">
-              Portfolio platform for Roblox developers
-            </p>
-
-            <h1 className="font-display font-bold text-hero text-content-1 text-center lg:text-left">
-              Your games deserve
-              <br />
-              a real portfolio.
-            </h1>
-
-            <p className="mt-4 text-base sm:text-lg text-content-2 leading-[1.7] max-w-md mx-auto lg:mx-0 text-center lg:text-left">
-              Showcase your games with live stats, verified contributions,
-              and a shareable profile page. Built for devs, by devs.
-            </p>
-
-            <div
-              id="get-started"
-              className="mt-8 max-w-sm mx-auto lg:mx-0 scroll-mt-24"
+            <span className="font-mono text-[13px] text-content-3 whitespace-nowrap hidden min-[420px]:inline">
+              devfolio.lol/users/
+            </span>
+            <input
+              name="username"
+              type="text"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="yourname"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Roblox username"
+              className="flex-1 min-w-0 h-full bg-transparent font-mono text-[14px] text-content-1 placeholder:text-content-3 focus:outline-none px-1"
+            />
+            <button
+              type="submit"
+              className="h-11 px-5 rounded-full bg-accent text-accent-text text-sm font-medium inline-flex items-center gap-1.5 hover:bg-accent-hover active:scale-[0.97] transition-all"
             >
-              <form onSubmit={handleSubmit} className="space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    name="username"
-                    type="text"
-                    placeholder="@username"
-                    className="flex-1 h-11 px-3 rounded-lg bg-surface-raised border border-line text-sm text-content-1 placeholder:text-content-3 focus:outline-none focus:border-content-3 transition-colors font-mono"
-                  />
-                  <Button type="submit" size="md">
-                    Go
-                  </Button>
-                </div>
-                <p className="text-xs text-content-3">
-                  Enter your Roblox username — claimed pages open at devfolio.lol/users/you
-                </p>
-              </form>
+              Preview <ArrowRight size={15} />
+            </button>
+          </form>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px]">
+            <Link href="/claim" className="text-content-1 font-medium hover:text-accent transition-colors">
+              Claim your page →
+            </Link>
+            <span className="text-content-3 hidden sm:inline">·</span>
+            <Link href="/preview/Defaultio" className="text-content-2 hover:text-content-1 transition-colors">
+              See an example
+            </Link>
+          </div>
+        </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-                <Link href="/claim">
-                  <Button type="button" size="lg">
-                    Claim your page
-                  </Button>
-                </Link>
-                <Link
-                  href="/preview/Defaultio"
-                  className="text-[15px] text-content-2 hover:text-content-1 transition-colors duration-150"
-                >
-                  See an example →
-                </Link>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="hidden sm:flex justify-center lg:justify-end overflow-visible"
-          >
-            <HeroPreviewCard game={heroGame} />
-          </motion.div>
+        <div className="df-rise mt-14 sm:mt-16" style={{ ["--d" as string]: 380 }}>
+          <HeroPreviewCard game={heroGame} />
         </div>
       </div>
+
+      <style>{`
+        @keyframes df-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+      `}</style>
     </section>
   );
 }

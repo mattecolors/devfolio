@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useRef } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { BadgeCheck, Copy, Users } from "lucide-react";
 import { RobloxImage } from "@/components/ui/RobloxImage";
 import type { HeroGameData } from "@/lib/hero-game";
 import { formatHeroVisits } from "@/lib/hero-game";
@@ -9,99 +14,204 @@ interface HeroPreviewCardProps {
   game: HeroGameData;
 }
 
+const SPARK = [12, 18, 15, 22, 28, 24, 33, 38, 35, 46, 52, 49, 61, 70];
+
+function Sparkline() {
+  const max = Math.max(...SPARK);
+  const pts = SPARK.map((v, i) => `${(i / (SPARK.length - 1)) * 100},${40 - (v / max) * 36}`).join(" ");
+  return (
+    <svg viewBox="0 0 100 42" className="w-full h-16" preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id="df-spark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,42 ${pts} 100,42`} fill="url(#df-spark)" />
+      <polyline
+        points={pts}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="1.6"
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+        strokeDasharray="220"
+        strokeDashoffset="220"
+        style={{ animation: "df-draw 1.8s var(--ease-out) 0.9s forwards" }}
+      />
+    </svg>
+  );
+}
+
+const cardBase =
+  "rounded-2xl border border-line bg-surface-raised shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)] text-left";
+
 export function HeroPreviewCard({ game }: HeroPreviewCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 120, damping: 18 });
+  const sy = useSpring(my, { stiffness: 120, damping: 18 });
+  const rotY = useTransform(sx, [-1, 1], [-7, 7]);
+  const rotX = useTransform(sy, [-1, 1], [6, -6]);
+  const sideShift = useTransform(sx, [-1, 1], [-14, 14]);
+  const sideShiftNeg = useTransform(sideShift, (v) => -v);
+
+  const onMove = (e: React.PointerEvent) => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    mx.set(((e.clientX - r.left) / r.width) * 2 - 1);
+    my.set(((e.clientY - r.top) / r.height) * 2 - 1);
+  };
+  const onLeave = () => {
+    mx.set(0);
+    my.set(0);
+  };
+
   const likeWidth = game.likeRatio > 0 ? `${game.likeRatio}%` : "0%";
 
   return (
-    <div className="relative w-full max-w-[380px] mx-auto lg:mx-0 lg:ml-auto h-[430px] overflow-visible">
-      <div
-        className="absolute top-8 left-4 right-4 rounded-xl overflow-hidden -rotate-[6deg] opacity-50 z-0
-          bg-white border border-black/10 shadow-[0_4px_24px_rgba(0,0,0,0.08)]
-          dark:bg-[#1c1c24] dark:border-white/10 dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]"
-        aria-hidden
+    <div
+      ref={ref}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      className="relative mx-auto w-full max-w-[920px] h-[400px] sm:h-[440px] [perspective:1400px]"
+    >
+      {/* left: profile card */}
+      <motion.div
+        style={{ x: sideShiftNeg }}
+        className="absolute left-0 top-12 w-[260px] hidden md:block"
       >
-        <div className="aspect-video bg-zinc-200 dark:bg-zinc-800 relative">
-          {game.thumbnailUrl && (
+        <div className={cn(cardBase, "p-5 -rotate-[7deg] opacity-95")}>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-accent to-[#7c9bff] ring-2 ring-surface-raised" />
+            <div>
+              <div className="flex items-center gap-1 text-[14px] font-semibold text-content-1">
+                yourname <BadgeCheck size={14} className="text-accent" />
+              </div>
+              <div className="text-[12px] text-content-3 font-mono">devfolio.lol/users/yourname</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 mt-5">
+            {[
+              ["12", "games"],
+              ["2.1B", "visits"],
+              ["48K", "peak"],
+            ].map(([v, l]) => (
+              <div key={l} className="rounded-xl bg-surface-subtle px-2.5 py-2">
+                <div className="font-mono text-[14px] font-semibold text-content-1">{v}</div>
+                <div className="text-[11px] text-content-3">{l}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-line px-3 h-9 text-[12px] text-content-2">
+            <span className="font-mono truncate">devfolio.lol/users/yourname</span>
+            <Copy size={13} className="text-content-3" />
+          </div>
+        </div>
+      </motion.div>
+
+      {/* right: stats card */}
+      <motion.div style={{ x: sideShift }} className="absolute right-0 top-16 w-[250px] hidden md:block">
+        <div className={cn(cardBase, "p-5 rotate-[6deg] opacity-95")}>
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] text-content-3">Profile views</span>
+            <span className="text-[11px] font-medium text-verified bg-verified-subtle rounded-full px-2 py-0.5">+38%</span>
+          </div>
+          <div className="mt-1 font-mono text-2xl font-semibold text-content-1 tracking-tight">14,902</div>
+          <div className="mt-3 -mx-1">
+            <Sparkline />
+          </div>
+          <div className="mt-3 flex items-center gap-2 text-[12px] text-content-2">
+            <Users size={13} className="text-content-3" /> Group contributions verified
+          </div>
+        </div>
+      </motion.div>
+
+      {/* center: live game card */}
+      <div className="absolute inset-x-0 top-0 flex justify-center px-2">
+      <motion.div
+        style={{ rotateX: rotX, rotateY: rotY, transformStyle: "preserve-3d" }}
+        className="w-full max-w-[360px]"
+      >
+        <div className={cn(cardBase, "overflow-hidden ring-1 ring-[color-mix(in_srgb,var(--accent)_25%,transparent)] shadow-[0_40px_120px_-40px_var(--glow)]")}>
+          <div className="aspect-video bg-surface-subtle relative">
             <RobloxImage
-              src={game.thumbnailUrl}
-              alt=""
+              src={game.thumbnailUrl ?? ""}
+              alt={game.title}
               fill
               fallbackLetter={game.title[0] ?? "J"}
-              className="object-cover opacity-40 blur-[1px]"
-              sizes="380px"
+              className="object-cover"
+              sizes="360px"
+              priority
             />
-          )}
-        </div>
-        <div className="p-4 space-y-2">
-          <div className="h-3.5 w-2/3 rounded bg-zinc-100 dark:bg-zinc-700" />
-          <div className="h-2.5 w-1/3 rounded bg-zinc-50 dark:bg-zinc-800" />
-        </div>
-      </div>
-
-      <div
-        className="absolute inset-0 z-10 rounded-xl overflow-hidden -rotate-[3deg] transition-transform duration-300 hover:-rotate-[1deg]
-          bg-white border border-black/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)]
-          dark:bg-[#1c1c24] dark:border-white/[0.15] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
-      >
-        <div className="aspect-video bg-zinc-300 dark:bg-zinc-700 relative">
-          <RobloxImage
-            src={game.thumbnailUrl ?? ""}
-            alt={game.title}
-            fill
-            fallbackLetter={game.title[0] ?? "J"}
-            className="object-cover"
-            sizes="380px"
-            priority
-          />
-          <div className="absolute bottom-3.5 left-3.5 right-3.5">
-            <div className="h-2 w-full rounded-full overflow-hidden bg-zinc-200/80 dark:bg-zinc-800/80">
-              <div
-                className="h-full rounded-full bg-accent"
-                style={{ width: likeWidth }}
-              />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-black/55 backdrop-blur text-[11px] font-medium text-white">
+              <span className="w-1.5 h-1.5 rounded-sm bg-white/90 rotate-45" />
+              {game.playing.toLocaleString()} playing
+            </span>
+            <div className="absolute bottom-3.5 left-3.5 right-3.5">
+              <div className="h-1.5 w-full rounded-full overflow-hidden bg-white/20">
+                <motion.div
+                  className="h-full rounded-full bg-accent"
+                  initial={{ width: 0 }}
+                  animate={{ width: likeWidth }}
+                  transition={{ duration: 1.4, delay: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </div>
+              <p className="text-[12px] mt-1.5 font-mono text-white/90">
+                {game.likeRatio > 0 ? `${game.likeRatio}% liked` : "No ratings yet"}
+              </p>
             </div>
-            <p className="text-[12px] mt-1.5 font-mono text-white drop-shadow-sm">
-              {game.likeRatio > 0 ? `${game.likeRatio}% liked` : "No ratings yet"}
-            </p>
           </div>
-        </div>
 
-        <div className="p-5">
-          <h3 className="font-display font-semibold text-[18px] text-[#09090b] dark:text-white truncate">
-            {game.title}
-          </h3>
-          {game.genre && (
-            <span
-              className={cn(
-                "inline-block mt-1.5 text-[12px] px-2.5 py-0.5 rounded-full border",
-                genrePillClass(game.genre)
+          <div className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-display font-semibold text-[19px] text-content-1 truncate tracking-tight">
+                {game.title}
+              </h3>
+              {game.genre && (
+                <span className={cn("shrink-0 text-[11.5px] px-2.5 py-0.5 rounded-full border", genrePillClass(game.genre))}>
+                  {game.genre}
+                </span>
               )}
-            >
-              {game.genre}
-            </span>
-          )}
-
-          <div className="flex items-center gap-3 mt-3 text-[13px] font-mono text-zinc-600 dark:text-zinc-400">
-            <span>{formatHeroVisits(game.visits)}</span>
-            <span>·</span>
-            <span>{game.playing.toLocaleString()} playing</span>
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
-            <span className="text-[12px] font-medium text-verified">
-              Verified ✓
-            </span>
-            <Link
-              href={game.playUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[13px] text-zinc-600 dark:text-zinc-400 hover:text-accent transition-colors"
-            >
-              Play →
-            </Link>
+            </div>
+            <div className="mt-2 font-mono text-[13px] text-content-2">{formatHeroVisits(game.visits)}</div>
+            <div className="mt-4 pt-4 border-t border-line flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent">
+                <BadgeCheck size={15} /> Verified creator
+              </span>
+              <Link
+                href={game.playUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[13px] text-content-2 hover:text-accent transition-colors"
+              >
+                Play →
+              </Link>
+            </div>
           </div>
         </div>
+      </motion.div>
       </div>
+
+      {/* floating chips */}
+      <div
+        className="absolute left-[18%] bottom-10 hidden lg:flex items-center gap-2 h-9 px-3.5 rounded-full glass border border-line text-[12.5px] text-content-1 shadow-lg"
+        style={{ animation: "df-bob 6s ease-in-out infinite" }}
+      >
+        <span className="font-mono font-semibold">Live</span>
+        <span className="text-content-3">Roblox stats</span>
+      </div>
+      <div
+        className="absolute right-[17%] bottom-4 hidden lg:flex items-center gap-2 h-9 px-3.5 rounded-full glass border border-line text-[12.5px] text-content-1 shadow-lg"
+        style={{ animation: "df-bob 7s ease-in-out 1.2s infinite" }}
+      >
+        <BadgeCheck size={14} className="text-accent" /> Roblox OAuth
+      </div>
+
+      {/* fade into page */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-surface to-transparent" />
     </div>
   );
 }

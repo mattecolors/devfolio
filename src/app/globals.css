@@ -23,17 +23,21 @@
   --warm-subtle: #fbbf2418;
   --info: #2563eb;
   --info-subtle: #60a5fa18;
+  --glow: #335fff33;
+  --grid-line: #0000000d;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .dark {
-  --bg: #1a1a1d;
-  --bg-raised: #232527;
-  --bg-subtle: #2c2e31;
-  --border: #3a3d40;
+  --bg: #0b0c10;
+  --bg-raised: #13151b;
+  --bg-subtle: #1b1e26;
+  --border: #252934;
   --border-subtle: #ffffff0a;
-  --text-1: #f2f2f2;
-  --text-2: #a8a8ad;
-  --text-3: #6b6b70;
+  --text-1: #f3f4f7;
+  --text-2: #a3a7b3;
+  --text-3: #6b7080;
   --accent: #335fff;
   --accent-hover: #2a52e6;
   --accent-subtle: #335fff18;
@@ -44,6 +48,8 @@
   --warm-subtle: #fbbf2418;
   --info: #60a5fa;
   --info-subtle: #60a5fa18;
+  --glow: #335fff40;
+  --grid-line: #ffffff0b;
 }
 
 * {
@@ -135,7 +141,96 @@ body {
   }
 }
 
+@layer utilities {
+  .blueprint {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center top;
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, black 30%, transparent 78%);
+  }
+
+  .text-gradient-accent {
+    background: linear-gradient(100deg, var(--text-1) 10%, var(--accent) 55%, #7c9bff 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .glass {
+    background: color-mix(in srgb, var(--bg-raised) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+}
+
+@keyframes df-rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes df-sweep {
+  to { transform: rotate(360deg); }
+}
+@keyframes df-marquee {
+  to { transform: translateX(-50%); }
+}
+@keyframes df-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes df-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.df-rise {
+  animation: df-rise 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-rise { animation: none; }
+  .df-motion-off { animation: none !important; transition: none !important; }
+}
+
 @layer components {
+  /* spotlight card: a soft accent glow follows the cursor (set --mx/--my in JS) */
+  .spot-card {
+    position: relative;
+    isolation: isolate;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    transition: transform 400ms var(--ease-spring), border-color 200ms ease, box-shadow 300ms ease;
+  }
+  .spot-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), var(--accent), transparent 60%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+  }
+  .spot-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), var(--accent-subtle), transparent 65%);
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .spot-card:hover { transform: translateY(-4px); box-shadow: 0 18px 50px -20px var(--glow); }
+  .spot-card:hover::before, .spot-card:hover::after { opacity: 1; }
+
   .surface-card {
     background: var(--bg-raised);
     border: 1px solid var(--border);

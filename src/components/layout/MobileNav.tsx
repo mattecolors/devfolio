@@ -25,8 +25,8 @@ export function MobileNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-50 sm:hidden bg-surface-raised border-t border-line">
-      <div className="flex items-center justify-around h-16">
+    <nav className="fixed bottom-3 inset-x-3 z-50 sm:hidden rounded-2xl glass border border-line shadow-[0_16px_40px_-16px_rgba(0,0,0,0.5)]">
+      <div className="flex items-center justify-around h-14">
         {items.map((item) => {
           const active =
             item.href === "/"

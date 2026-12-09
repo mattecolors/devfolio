@@ -10,15 +10,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    "bg-accent text-accent-text font-medium hover:bg-accent-hover active:opacity-90",
+    "bg-accent text-accent-text font-medium hover:bg-accent-hover active:scale-[0.97] shadow-[0_8px_24px_-12px_var(--glow)]",
   ghost:
     "text-content-2 hover:text-content-1 bg-transparent",
 };
 
 const sizes = {
-  sm: "h-9 px-4 text-sm rounded-lg",
-  md: "h-10 px-5 text-sm rounded-lg tap-target",
-  lg: "h-11 px-6 text-[15px] rounded-lg tap-target",
+  sm: "h-9 px-4 text-sm rounded-full",
+  md: "h-10 px-5 text-sm rounded-full tap-target",
+  lg: "h-11 px-6 text-[15px] rounded-full tap-target",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

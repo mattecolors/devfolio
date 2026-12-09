@@ -1,40 +1,59 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { AuthNavActions } from "@/components/auth/AuthNavActions";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { NavHowItWorks } from "@/components/landing/NavLinks";
+import { Wordmark } from "@/components/ui/LogoMark";
+import { cn } from "@/lib/utils";
 
 const linkClass =
-  "hover:text-content-1 transition-colors duration-150";
+  "relative px-3 py-1.5 rounded-full text-content-2 hover:text-content-1 hover:bg-surface-subtle transition-colors duration-200";
 
 export function Navbar() {
   const { data: session } = useSession();
+  const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const active = (href: string) => pathname.startsWith(href);
 
   return (
-    <nav className="fixed top-0 inset-x-0 z-50 h-14 bg-surface-raised/95 border-b border-line backdrop-blur-sm">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
-        <Link
-          href="/"
-          className="font-display font-bold text-content-1 text-[15px] tracking-tight"
-        >
-          DevFolio
+    <nav className="fixed top-0 inset-x-0 z-50 h-14 pointer-events-none">
+      <div
+        className={cn(
+          "pointer-events-auto mx-auto h-full flex items-center justify-between transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          scrolled
+            ? "max-w-4xl mt-2 h-12 px-2 pl-4 rounded-full glass border border-line shadow-[0_10px_40px_-18px_rgba(0,0,0,0.45)]"
+            : "max-w-6xl px-4 sm:px-6 border-b border-transparent"
+        )}
+      >
+        <Link href="/" className="flex items-center" aria-label="DevFolio home">
+          <Wordmark />
         </Link>
 
-        <div className="hidden sm:flex items-center gap-8 text-sm text-content-2">
-          <Link href="/explore" className={linkClass}>
+        <div className="hidden sm:flex items-center gap-1 text-sm">
+          <Link href="/explore" className={cn(linkClass, active("/explore") && "text-content-1 bg-surface-subtle")}>
             Explore
           </Link>
           <NavHowItWorks className={linkClass} />
           {session?.user && (
-            <Link href="/dashboard" className={linkClass}>
+            <Link href="/dashboard" className={cn(linkClass, active("/dashboard") && "text-content-1 bg-surface-subtle")}>
               Dashboard
             </Link>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <AuthNavActions />
         </div>

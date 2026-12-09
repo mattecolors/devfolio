@@ -5,6 +5,10 @@ const RBXCDN_HOSTS = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingIncludes: {
+    "/api/og/[slug]": ["./assets/fonts/**"],
+    "/opengraph-image": ["./assets/fonts/**"],
+  },
   images: {
     // Roblox thumbnails rarely change — long TTL cuts repeat transformations.
     minimumCacheTTL: 2678400,

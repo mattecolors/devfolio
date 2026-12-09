@@ -160,7 +160,7 @@ export function ProfileView({
         />
       )}
 
-      {isPreview && <ClaimNudge />}
+      {isPreview && !showClaimBanner && <ClaimNudge />}
 
       {profile.apiError && (
         <div className="relative z-10 bg-accent-subtle border-b border-line px-4 py-2.5 text-center text-sm text-content-2">

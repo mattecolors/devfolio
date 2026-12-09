@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { getShareCard, shareCardMetadata } from "@/lib/share-card";
 import {
   buildProfileFromDb,
   buildProfileFromUser,
@@ -9,7 +10,6 @@ import { ProfileViewTracker } from "@/components/profile/ProfileViewTracker";
 import { CanonicalSlugRedirect } from "@/components/profile/CanonicalSlugRedirect";
 import { UnclaimedProfileRedirect } from "@/components/profile/UnclaimedProfileRedirect";
 import { ProfileLoadError } from "@/components/profile/ProfileLoadError";
-import { formatNumber } from "@/lib/utils";
 import { getAppUrl } from "@/lib/app-url";
 import { profilePublicUrl } from "@/lib/profile-path";
 
@@ -17,53 +17,21 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const viewport: Viewport = { themeColor: "#335fff" };
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug: identifier } = await params;
+  const appUrl = getAppUrl();
 
   try {
-    const profile = await buildProfileFromDb(identifier);
-
-    if (!profile) {
-      return { title: "Profile Not Found" };
-    }
-
-    const appUrl = getAppUrl();
-    const slug = profile.slug ?? identifier;
-    const title = `${profile.displayName}'s DevFolio — ${profile.stats.totalGames} games, ${formatNumber(profile.stats.totalVisits)} visits`;
-    const description =
-      profile.tagline ||
-      `${profile.displayName} showcases ${profile.stats.totalGames} Roblox games with ${formatNumber(profile.stats.totalVisits)} total visits on DevFolio.`;
-
-    return {
-      title,
-      description,
-      alternates: {
-        canonical: profilePublicUrl(slug, appUrl),
-      },
-      openGraph: {
-        title,
-        description,
-        type: "profile",
-        siteName: "DevFolio",
-        url: profilePublicUrl(slug, appUrl),
-        images: [
-          {
-            url: `${appUrl}/api/og/${encodeURIComponent(slug)}`,
-            width: 1200,
-            height: 630,
-            alt: `${profile.displayName}'s DevFolio`,
-          },
-        ],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        images: [`${appUrl}/api/og/${encodeURIComponent(slug)}`],
-      },
-    };
+    const card = await getShareCard(identifier);
+    if (!card) return { title: "Profile Not Found" };
+    const url = card.claimed
+      ? profilePublicUrl(identifier, appUrl)
+      : `${appUrl}/preview/${encodeURIComponent(card.username)}`;
+    return shareCardMetadata(card, url);
   } catch (err) {
     console.error("[users/[slug]] generateMetadata failed:", err);
     return { title: "Profile" };

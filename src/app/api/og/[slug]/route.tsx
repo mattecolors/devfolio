@@ -1,7 +1,7 @@
 import { ImageResponse } from "@vercel/og";
-import { buildProfileFromDb } from "@/lib/profile-db";
-import { buildPortfolioProfile } from "@/lib/roblox";
+import { getShareCard } from "@/lib/share-card";
 import { formatNumber } from "@/lib/utils";
+import { BLANK_AVATAR_SVG, LOGO_SVG, loadOgFonts, toDataUri } from "@/lib/og-assets";
 
 /* eslint-disable @next/next/no-img-element -- @vercel/og requires native img */
 
@@ -11,19 +11,61 @@ interface RouteProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function GET(
-  _request: Request,
-  { params }: RouteProps
-) {
+const C = {
+  bg: "#0b0c10",
+  panel: "rgba(255,255,255,0.04)",
+  line: "rgba(255,255,255,0.09)",
+  text1: "#f4f5f8",
+  text2: "#a3a9b8",
+  text3: "#6b7285",
+  accent: "#335fff",
+  accentLt: "#8aa3ff",
+};
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        padding: "18px 22px",
+        borderRadius: 20,
+        background: C.panel,
+        border: `1px solid ${C.line}`,
+        minWidth: 150,
+      }}
+    >
+      <span style={{ fontSize: 38, fontWeight: 600, color: C.text1, letterSpacing: "-0.03em" }}>{value}</span>
+      <span style={{ fontSize: 17, color: C.text3, marginTop: 2 }}>{label}</span>
+    </div>
+  );
+}
+
+export async function GET(_request: Request, { params }: RouteProps) {
   const { slug } = await params;
+  const card = await getShareCard(slug);
 
-  const profile =
-    (await buildProfileFromDb(slug)) ??
-    (await buildPortfolioProfile(slug));
-
-  if (!profile) {
+  if (!card) {
     return new Response("Profile not found", { status: 404 });
   }
+
+  const [fonts, avatar, ...icons] = await Promise.all([
+    loadOgFonts(),
+    toDataUri(card.avatarUrl),
+    ...card.topGames.map((g) => toDataUri(g.thumbnailUrl)),
+  ]);
+
+  const games = card.topGames
+    .map((g, i) => ({ ...g, icon: icons[i] }))
+    .filter((g) => g.icon);
+
+  const sameName = card.displayName.toLowerCase() === card.username.toLowerCase();
+  const nameSize = card.displayName.length > 16 ? 52 : 64;
+
+  const stats: { value: string; label: string }[] = [];
+  if (card.totalVisits !== null) stats.push({ value: formatNumber(card.totalVisits), label: "total visits" });
+  if (card.totalGames !== null) stats.push({ value: String(card.totalGames), label: "games" });
+  if (card.livePlayers) stats.push({ value: formatNumber(card.livePlayers), label: "playing now" });
 
   return new ImageResponse(
     (
@@ -32,55 +74,168 @@ export async function GET(
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "radial-gradient(900px 500px at 80% 0%, rgba(51,95,255,0.35), transparent), linear-gradient(135deg, #0b0c10 0%, #13151b 100%)",
-          padding: "60px",
-          fontFamily: "sans-serif",
+          position: "relative",
+          background: C.bg,
+          fontFamily: fonts.length ? "Geist" : "sans-serif",
+          color: C.text1,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <svg width="44" height="44" viewBox="0 0 32 32">
-            <rect x="3.6" y="3.2" width="15.5" height="21" rx="4.2" fill="#335fff" opacity=".32" transform="rotate(-16 11.35 13.7)" />
-            <rect x="6.6" y="4.6" width="15.5" height="21" rx="4.2" fill="#335fff" opacity=".62" transform="rotate(-6 14.35 15.1)" />
-            <g transform="rotate(5 17.6 16.8)">
-              <rect x="9.8" y="6.3" width="15.6" height="21" rx="4.2" fill="#4268ff" />
-              <rect x="13.3" y="17.6" width="2.3" height="5.4" rx="1.15" fill="#fff" />
-              <rect x="16.45" y="14" width="2.3" height="9" rx="1.15" fill="#fff" />
-              <rect x="19.6" y="10.4" width="2.3" height="12.6" rx="1.15" fill="#fff" />
-            </g>
-          </svg>
-          <span style={{ color: "#f4f5f8", fontSize: "22px", fontWeight: 600 }}>DevFolio</span>
-        </div>
+        {/* grid + glow */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            backgroundImage: "linear-gradient(0deg, rgba(255,255,255,0.07) 0px, rgba(255,255,255,0.07) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 48px), linear-gradient(90deg, rgba(255,255,255,0.07) 0px, rgba(255,255,255,0.07) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 48px)",
+            backgroundSize: "48px 48px",
+                      }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: -260,
+            right: -160,
+            width: 900,
+            height: 700,
+            display: "flex",
+            background: "radial-gradient(rgba(51,95,255,0.42) 0%, rgba(51,95,255,0.12) 40%, rgba(11,12,16,0) 70%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            background: "linear-gradient(180deg, rgba(11,12,16,0) 55%, rgba(11,12,16,0.9) 100%)",
+          }}
+        />
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-            {profile.avatarUrl && (
-              <img
-                src={profile.avatarUrl}
-                alt=""
-                width={120}
-                height={120}
-                style={{ borderRadius: "60px", border: "3px solid #335fff" }}
-              />
-            )}
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span
-                style={{ fontSize: "56px", fontWeight: 700, color: "#fafafa" }}
-              >
-                {profile.displayName}
-              </span>
-              <span style={{ fontSize: "24px", color: "#335fff" }}>
-                {formatNumber(profile.stats.totalVisits)} visits
-              </span>
-              <span style={{ fontSize: "20px", color: "#a1a1aa" }}>
-                {profile.stats.totalGames} games on DevFolio
+        <div style={{ position: "relative", display: "flex", width: "100%", padding: "56px 64px", gap: 48 }}>
+          {/* left */}
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <img src={LOGO_SVG} width={40} height={40} alt="" />
+              <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em" }}>
+                Dev<span style={{ color: C.text2 }}>Folio</span>
               </span>
             </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+              <div
+                style={{
+                  display: "flex",
+                  padding: 5,
+                  borderRadius: 40,
+                  background: `linear-gradient(135deg, ${C.accentLt}, ${C.accent})`,
+                }}
+              >
+                <img
+                  src={avatar ?? BLANK_AVATAR_SVG}
+                  width={150}
+                  height={150}
+                  alt=""
+                  style={{ borderRadius: 36, background: "#1b1e26" }}
+                />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                <span style={{ fontSize: nameSize, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.02 }}>
+                  {card.displayName}
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 12 }}>
+                  {!sameName && (
+                    <span style={{ fontSize: 24, color: C.text2 }}>@{card.username}</span>
+                  )}
+                  <span
+                    style={{
+                      display: "flex",
+                      fontSize: 17,
+                      fontWeight: 500,
+                      padding: "6px 14px",
+                      borderRadius: 999,
+                      color: card.claimed ? "#fff" : C.accentLt,
+                      background: card.claimed ? C.accent : "rgba(51,95,255,0.14)",
+                      border: card.claimed ? "none" : "1px solid rgba(51,95,255,0.35)",
+                    }}
+                  >
+                    {card.claimed ? "Verified developer" : "Roblox developer"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {stats.length > 0 ? (
+              <div style={{ display: "flex", gap: 14 }}>
+                {stats.map((s) => (
+                  <Stat key={s.label} value={s.value} label={s.label} />
+                ))}
+              </div>
+            ) : (
+              <span style={{ fontSize: 26, color: C.text2 }}>Games, visits and live stats on one page.</span>
+            )}
+
+            <span style={{ fontSize: 20, color: C.text3, letterSpacing: "0.01em" }}>
+              devfolio.lol/users/{card.username}
+            </span>
           </div>
+
+          {/* right: top games */}
+          {games.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                width: 380,
+                gap: 14,
+              }}
+            >
+              <span style={{ fontSize: 17, color: C.text3, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>
+                Top games
+              </span>
+              {games.map((g) => (
+                <div
+                  key={g.title}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 18,
+                    padding: 14,
+                    borderRadius: 24,
+                    background: "rgba(19,21,27,0.85)",
+                    border: `1px solid ${C.line}`,
+                  }}
+                >
+                  <img src={g.icon!} width={84} height={84} alt="" style={{ borderRadius: 18 }} />
+                  <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+                    <span
+                      style={{
+                        fontSize: 22,
+                        fontWeight: 600,
+                        letterSpacing: "-0.02em",
+                        overflow: "hidden",
+                        whiteSpace: "nowrap",
+                        textOverflow: "ellipsis",
+                        maxWidth: 240,
+                      }}
+                    >
+                      {g.title}
+                    </span>
+                    <span style={{ fontSize: 18, color: C.accentLt, marginTop: 4 }}>
+                      {formatNumber(g.visits)} visits
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     ),
-    { width: 1200, height: 630 }
+    {
+      width: 1200,
+      height: 630,
+      fonts,
+      headers: { "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" },
+    }
   );
 }

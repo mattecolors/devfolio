@@ -43,23 +43,13 @@ function Sparkline() {
   );
 }
 
-/** Generic blocky avatar for the mock profile card. */
+/** Standard blank default-profile silhouette for the mock profile card. */
 function MockAvatar() {
   return (
-    <svg viewBox="0 0 44 44" className="w-11 h-11 shrink-0 rounded-full ring-2 ring-surface-raised" aria-hidden>
-      <defs>
-        <linearGradient id="df-av" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7c9bff" />
-          <stop offset="1" stopColor="#335fff" />
-        </linearGradient>
-      </defs>
-      <rect width="44" height="44" fill="url(#df-av)" />
-      <rect x="11" y="31" width="22" height="16" rx="5" fill="#1b2a6b" />
-      <rect x="13" y="10" width="18" height="18" rx="5" fill="#ffd9b8" />
-      <rect x="12" y="8" width="20" height="6" rx="3" fill="#2a1f1a" />
-      <rect x="17.2" y="17.5" width="2.4" height="3.6" rx="1.2" fill="#1d1d1f" />
-      <rect x="24.4" y="17.5" width="2.4" height="3.6" rx="1.2" fill="#1d1d1f" />
-      <path d="M18.5 23.6c1.9 1.6 5.1 1.6 7 0" stroke="#1d1d1f" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+    <svg viewBox="0 0 44 44" className="w-11 h-11 shrink-0 rounded-full" aria-hidden>
+      <rect width="44" height="44" fill="#c4c9d2" />
+      <circle cx="22" cy="17" r="8" fill="#f2f4f7" />
+      <path d="M6 44c0-9.4 7.2-15 16-15s16 5.6 16 15z" fill="#f2f4f7" />
     </svg>
   );
 }

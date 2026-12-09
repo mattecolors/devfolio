@@ -36,8 +36,8 @@ export function ProfileNotFound({
 
   return (
     <main className="min-h-[calc(100dvh-3.5rem)] bg-surface flex items-center justify-center px-4">
-      <div className="surface-card rounded-xl p-8 text-center max-w-md w-full">
-        <h1 className="font-display font-bold text-2xl text-content-1 mb-2">
+      <div className="surface-card p-8 sm:p-10 text-center max-w-md w-full shadow-[0_40px_100px_-50px_var(--glow)] df-rise">
+        <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1 mb-2">
           {isError ? "Something went wrong" : "User not found"}
         </h1>
         <p className="text-content-2 mb-1">
@@ -82,7 +82,7 @@ export function ProfileNotFound({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Try another username"
-            className="w-full h-10 px-3 rounded-lg bg-surface-subtle border border-line text-sm text-content-1 placeholder:text-content-3 focus:outline-none focus:border-content-3 font-mono"
+            className="w-full h-11 px-4 rounded-full bg-surface-subtle border border-line text-sm text-content-1 placeholder:text-content-3 font-mono"
           />
           <Button type="submit" variant={isError ? "ghost" : "primary"} className="w-full">
             Search

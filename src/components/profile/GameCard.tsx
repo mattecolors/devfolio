@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Lock, Star, Users } from "lucide-react";
+import { BadgeCheck, Eye, Lock, Play, Star, Users } from "lucide-react";
 import type { CardStyle, LayoutType, PortfolioGame } from "@/types";
 import { cardStyleClass } from "@/lib/theme";
 import { genrePillClass } from "@/lib/genre-colors";
@@ -19,7 +19,7 @@ function verificationLabel(game: PortfolioGame): {
   className: string;
 } {
   if (game.verificationStatus === "verified") {
-    return { text: "Verified ✓", className: "text-verified font-medium" };
+    return { text: "Verified", className: "text-accent font-medium" };
   }
   if (
     game.verificationStatus === "role_mismatch" ||
@@ -30,7 +30,7 @@ function verificationLabel(game: PortfolioGame): {
       className: "text-warm text-[10px]",
     };
   }
-  return { text: "Unverified", className: "text-content-3/70" };
+  return { text: "Unverified", className: "text-content-3" };
 }
 
 function GameThumbnail({
@@ -59,13 +59,13 @@ function GameThumbnail({
           alt={game.title}
           fill
           fallbackLetter={game.title[0] ?? "?"}
-          className="object-cover"
+          className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
           sizes={sizes}
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-subtle">
           {game.isPrivate ? (
-            <Lock size={28} className="text-warm/60" strokeWidth={1.5} />
+            <Lock size={28} className="text-content-3" strokeWidth={1.5} />
           ) : (
             <div
               className={cn(
@@ -80,7 +80,7 @@ function GameThumbnail({
       )}
 
       {game.isPrivate && (
-        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-warm/15 text-warm border border-warm/25">
+        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-medium bg-black/60 text-white backdrop-blur">
           Private
         </span>
       )}
@@ -90,7 +90,7 @@ function GameThumbnail({
   const shellClass = cn(
     "relative overflow-hidden bg-surface-subtle",
     canLink &&
-      "pointer-events-none lg:pointer-events-auto lg:cursor-pointer lg:transition-opacity lg:hover:opacity-90",
+      "pointer-events-none lg:pointer-events-auto lg:cursor-pointer",
     className
   );
 
@@ -121,16 +121,16 @@ export function GameCard({
   const createdYear = formatGameYear(game.createdAt);
   const badge = verificationLabel(game);
   const shell = cn(
-    "group overflow-hidden transition-all duration-150 hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/5",
+    "group overflow-hidden transition-[transform,box-shadow,border-color] duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_var(--glow)] hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]",
     cardStyleClass(cardStyle)
   );
 
   if (layout === "minimal") {
     return (
-      <article className={cn(shell, "flex items-center gap-3 rounded-lg p-3")}>
+      <article className={cn(shell, "flex items-center gap-3 rounded-2xl p-3")}>
         <GameThumbnail
           game={game}
-          className="w-14 h-14 shrink-0 rounded-md"
+          className="w-14 h-14 shrink-0 rounded-xl"
           sizes="56px"
           letterClassName="text-lg"
           playUrl={playUrl}
@@ -142,11 +142,11 @@ export function GameCard({
           </h3>
           <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono text-content-2">
             <span className="flex items-center gap-1">
-              <Eye size={11} strokeWidth={1.75} className="text-accent" />
+              <Eye size={11} strokeWidth={1.75} className="text-content-3" />
               {game.isPrivate ? "—" : formatNumber(game.visits)}
             </span>
             <span className="flex items-center gap-1">
-              <Star size={11} strokeWidth={1.75} className="text-warm" />
+              <Star size={11} strokeWidth={1.75} className="text-content-3" />
               {likeRatio > 0 ? `${likeRatio}%` : "—"}
             </span>
             <span className={cn("text-[10px]", badge.className)}>{badge.text}</span>
@@ -157,9 +157,9 @@ export function GameCard({
             href={playUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-info hover:text-content-1 transition-colors shrink-0"
+            className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-accent-subtle text-accent text-xs font-medium hover:bg-accent hover:text-accent-text transition-colors shrink-0"
           >
-            Play →
+            <Play size={12} className="fill-current" /> Play
           </a>
         )}
       </article>
@@ -168,7 +168,7 @@ export function GameCard({
 
   if (layout === "magazine") {
     return (
-      <article className={cn(shell, "flex flex-col sm:flex-row rounded-xl")}>
+      <article className={cn(shell, "flex flex-col sm:flex-row rounded-2xl")}>
         <GameThumbnail
           game={game}
           className="aspect-video sm:aspect-auto sm:w-44 md:w-52 shrink-0"
@@ -192,7 +192,7 @@ export function GameCard({
               </span>
             )}
             {game.isGroupGame && game.groupName && (
-              <span className="text-[11px] text-info bg-info/10 px-2 py-0.5 rounded-full border border-info/20 truncate max-w-[160px]">
+              <span className="text-[11px] text-accent bg-accent-subtle px-2 py-0.5 rounded-full truncate max-w-[160px]">
                 {game.groupName}
               </span>
             )}
@@ -202,15 +202,15 @@ export function GameCard({
           </div>
           <div className="flex items-center gap-4 text-[12px] font-mono text-content-2 mt-3 mb-3">
             <span className="flex items-center gap-1">
-              <Eye size={12} strokeWidth={1.75} className="text-accent" />
+              <Eye size={12} strokeWidth={1.75} className="text-content-3" />
               {game.isPrivate ? "—" : formatNumber(game.visits)}
             </span>
             <span className="flex items-center gap-1">
-              <Star size={12} strokeWidth={1.75} className="text-warm" />
+              <Star size={12} strokeWidth={1.75} className="text-content-3" />
               {likeRatio > 0 ? `${likeRatio}%` : "—"}
             </span>
             <span className="flex items-center gap-1">
-              <Users size={12} strokeWidth={1.75} className="text-info" />
+              <Users size={12} strokeWidth={1.75} className="text-content-3" />
               {game.concurrent > 0 ? (
                 formatNumber(game.concurrent)
               ) : (
@@ -219,7 +219,8 @@ export function GameCard({
             </span>
           </div>
           <div className="flex items-center justify-between pt-1 gap-2 mt-auto">
-            <span className={cn("text-[11px]", badge.className)}>
+            <span className={cn("inline-flex items-center gap-1 text-[11.5px]", badge.className)}>
+              {game.verificationStatus === "verified" && <BadgeCheck size={13} />}
               {badge.text}
             </span>
             {!game.isPrivate && (
@@ -227,9 +228,9 @@ export function GameCard({
                 href={playUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[13px] text-info hover:text-content-1 transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-accent-subtle text-accent text-[12.5px] font-medium hover:bg-accent hover:text-accent-text transition-colors duration-300 shrink-0"
               >
-                Play →
+                <Play size={12} className="fill-current" /> Play
               </a>
             )}
           </div>
@@ -239,7 +240,7 @@ export function GameCard({
   }
 
   return (
-    <article className={cn(shell, "h-full flex flex-col rounded-xl")}>
+    <article className={cn(shell, "h-full flex flex-col rounded-2xl")}>
       <GameThumbnail
         game={game}
         className="aspect-video"
@@ -249,10 +250,10 @@ export function GameCard({
         linkOnDesktop
       />
 
-      <div className="p-4 flex flex-col flex-1">
+      <div className="p-5 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-display font-semibold text-[15px] text-content-1 truncate">
+            <h3 className="font-display font-semibold text-[16px] tracking-[-0.01em] text-content-1 truncate">
               {game.title}
             </h3>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
@@ -267,7 +268,7 @@ export function GameCard({
                 </span>
               )}
               {game.isGroupGame && game.groupName && (
-                <span className="text-[11px] text-info bg-info/10 px-2 py-0.5 rounded-full border border-info/20 truncate max-w-[140px]">
+                <span className="text-[11px] text-accent bg-accent-subtle px-2 py-0.5 rounded-full truncate max-w-[160px]">
                   {game.groupName}
                 </span>
               )}
@@ -280,15 +281,15 @@ export function GameCard({
 
         <div className="flex items-center gap-4 text-[12px] font-mono text-content-2 mb-3">
           <span className="flex items-center gap-1">
-            <Eye size={12} strokeWidth={1.75} className="text-accent" />
+            <Eye size={12} strokeWidth={1.75} className="text-content-3" />
             {game.isPrivate ? "—" : formatNumber(game.visits)}
           </span>
           <span className="flex items-center gap-1">
-            <Star size={12} strokeWidth={1.75} className="text-warm" />
+            <Star size={12} strokeWidth={1.75} className="text-content-3" />
             {likeRatio > 0 ? `${likeRatio}%` : "—"}
           </span>
           <span className="flex items-center gap-1">
-            <Users size={12} strokeWidth={1.75} className="text-info" />
+            <Users size={12} strokeWidth={1.75} className="text-content-3" />
             {game.concurrent > 0 ? (
               formatNumber(game.concurrent)
             ) : (
@@ -297,17 +298,18 @@ export function GameCard({
           </span>
         </div>
 
-        <div className="h-1 w-full bg-surface-subtle rounded-full overflow-hidden mb-3 shrink-0">
+        <div className="h-1 w-full bg-surface-subtle rounded-full overflow-hidden mb-4 shrink-0">
           {likeRatio > 0 && (
             <div
-              className="h-full bg-accent rounded-full"
+              className="h-full rounded-full bg-gradient-to-r from-accent to-[color-mix(in_srgb,var(--accent)_55%,white)] origin-left animate-[df-grow_1.2s_cubic-bezier(0.16,1,0.3,1)_both]"
               style={{ width: `${likeRatio}%` }}
             />
           )}
         </div>
 
         <div className="flex items-center justify-between pt-1 gap-2 mt-auto">
-          <span className={cn("text-[11px]", badge.className)}>
+          <span className={cn("inline-flex items-center gap-1 text-[11.5px]", badge.className)}>
+            {game.verificationStatus === "verified" && <BadgeCheck size={13} />}
             {badge.text}
           </span>
           {!game.isPrivate && (
@@ -315,9 +317,9 @@ export function GameCard({
               href={playUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[13px] text-info hover:text-content-1 transition-colors duration-150 shrink-0"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-accent-subtle text-accent text-[12.5px] font-medium hover:bg-accent hover:text-accent-text transition-colors duration-300 shrink-0"
             >
-              Play →
+              <Play size={12} className="fill-current" /> Play
             </a>
           )}
         </div>

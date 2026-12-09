@@ -11,7 +11,7 @@ export function AuthNavActions() {
   if (status === "loading") {
     return (
       <div
-        className="h-9 w-[5.5rem] rounded-lg bg-surface-subtle animate-pulse"
+        className="h-9 w-[5.5rem] rounded-xl bg-surface-subtle animate-pulse"
         aria-hidden
       />
     );

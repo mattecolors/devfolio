@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { Share2 } from "lucide-react";
 
 interface ShareButtonProps {
   onCopied?: () => void;
@@ -50,8 +51,9 @@ export function ShareButton({ onCopied, onError, className }: ShareButtonProps) 
       variant="ghost"
       size="sm"
       onClick={handleShare}
-      className={cn("border border-line", className)}
+      className={cn("border border-line gap-1.5 hover:bg-surface-subtle", className)}
     >
+      <Share2 size={13} />
       Share
     </Button>
   );

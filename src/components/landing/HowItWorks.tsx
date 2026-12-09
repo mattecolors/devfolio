@@ -3,13 +3,15 @@
 import { motion } from "framer-motion";
 import { BadgeCheck, GripVertical, Link2, Lock } from "lucide-react";
 import { SectionLabel } from "@/components/ui/SectionLabel";
+import { RobloxIcon } from "@/components/ui/RobloxIcon";
 import { Reveal } from "@/components/ui/Reveal";
 
 function ConnectArt() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 h-full">
       <div className="w-full max-w-[220px] h-11 rounded-xl bg-content-1 text-surface flex items-center justify-center gap-2 text-[13px] font-medium shadow-lg">
-        <span className="w-4 h-4 rounded-[3px] bg-surface rotate-[15deg] inline-block" />
+        <RobloxIcon color="ffffff" className="dark:hidden" />
+        <RobloxIcon color="0b0c10" className="hidden dark:block" />
         Continue with Roblox
       </div>
       <div className="flex items-center gap-2 text-[12px] text-content-3">

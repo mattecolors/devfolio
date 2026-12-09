@@ -3,31 +3,40 @@ import Link from "next/link";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { ExploreClient } from "@/components/explore/ExploreClient";
 import { Footer } from "@/components/landing/Footer";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { getFeaturedDevelopers } from "@/lib/featured-developers";
 
 export default async function ExplorePage() {
   const featured = await getFeaturedDevelopers();
 
   return (
-    <main className="min-h-screen pb-16 sm:pb-0 bg-surface">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-12">
-        <h1 className="font-display font-bold text-section text-content-1">
-          Explore
-        </h1>
-        <p className="mt-2 text-content-2 text-[15px] mb-8">
-          Browse public Roblox developer portfolios
-        </p>
+    <main className="min-h-screen pb-24 sm:pb-0 bg-surface">
+      <PageHeader
+        eyebrow="Explore"
+        title={
+          <>
+            Find the people behind
+            <br />
+            <span className="text-gradient-accent">the games you play.</span>
+          </>
+        }
+        subtitle="Browse public Roblox developer portfolios, or preview any creator before you claim your own."
+      />
 
-        <Suspense fallback={<p className="text-content-3">Loading...</p>}>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <Suspense fallback={<div className="h-64 rounded-2xl skeleton" />}>
           <ExploreClient featured={featured} />
         </Suspense>
 
-        <p className="mt-12 text-center text-sm text-content-3">
-          Don&apos;t see yourself?{" "}
-          <Link href="/claim" className="text-accent hover:underline">
+        <div className="mt-16 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-line bg-surface-raised px-6 py-5">
+          <p className="text-content-2 text-[15px]">Don&apos;t see yourself here?</p>
+          <Link
+            href="/claim"
+            className="h-11 px-5 inline-flex items-center rounded-full bg-accent text-accent-text text-sm font-medium hover:bg-accent-hover transition-colors"
+          >
             Claim your DevFolio →
           </Link>
-        </p>
+        </div>
       </div>
 
       <Footer />

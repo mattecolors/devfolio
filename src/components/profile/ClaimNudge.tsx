@@ -33,12 +33,12 @@ export function ClaimNudge() {
 
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 w-full max-w-md">
-      <div className="pointer-events-auto flex items-center gap-2 pl-4 pr-2 py-2.5 rounded-full bg-surface-raised border border-line shadow-card text-[13px] text-content-2 opacity-0 animate-[fadeIn_0.3s_ease_forwards]">
+      <div className="pointer-events-auto flex items-center gap-2 pl-4 pr-2 py-2.5 rounded-full glass border border-line shadow-[0_18px_50px_-18px_var(--glow)] text-[13px] text-content-2 df-rise">
         <Link
           href="/claim"
           className="flex-1 hover:text-content-1 transition-colors"
         >
-          ✨ Like what you see? Claim your free DevFolio →
+          Like what you see? <span className="text-content-1 font-medium">Claim your free DevFolio →</span>
         </Link>
         <button
           type="button"

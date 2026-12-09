@@ -130,9 +130,27 @@ export function ProfileView({
   );
 
   const previewHeaderOffset = "";
+  const bannerThumb = useMemo(() => {
+    const top = [...profile.games]
+      .filter((g) => g.thumbnailUrl && !g.isPrivate)
+      .sort((a, b) => b.visits - a.visits)[0];
+    return top?.thumbnailUrl ?? null;
+  }, [profile.games]);
 
   return (
-    <ProfileThemeWrapper theme={profile.theme} className="noise-texture">
+    <ProfileThemeWrapper theme={profile.theme} className="relative overflow-x-clip">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] overflow-hidden" aria-hidden>
+        {bannerThumb && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={bannerThumb} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-40" />
+        )}
+        <div className="absolute inset-0 blueprint opacity-70" />
+        <div
+          className="absolute left-1/2 -top-40 w-[1000px] h-[600px] -translate-x-1/2 rounded-full"
+          style={{ background: "radial-gradient(closest-side, var(--glow), transparent)" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[color-mix(in_srgb,var(--bg)_60%,transparent)] to-[var(--bg)]" />
+      </div>
       {isPreview && (
         <PreviewHeaderBar
           username={profile.robloxUsername}
@@ -145,7 +163,7 @@ export function ProfileView({
       {isPreview && <ClaimNudge />}
 
       {profile.apiError && (
-        <div className="relative z-10 bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-center text-sm text-content-2">
+        <div className="relative z-10 bg-accent-subtle border-b border-line px-4 py-2.5 text-center text-sm text-content-2">
           Roblox API is taking a nap — showing cached data · Updated{" "}
           {formatRelativeTime(profile.lastUpdated)}
         </div>
@@ -162,7 +180,7 @@ export function ProfileView({
       <div
         className={`relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-14 pb-24 ${previewHeaderOffset}`}
       >
-        <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-12">
+        <div className="lg:grid lg:grid-cols-[320px_1fr] lg:gap-10">
           <ProfileSidebar
             profile={profile}
             onShare={handleShareCopied}
@@ -183,11 +201,13 @@ export function ProfileView({
           <div className="mt-8 lg:mt-0">
             <div className="flex items-center justify-between mb-4 gap-3">
               <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <h2 className="font-display font-bold text-xl text-content-1">
+                <h2 className="font-display font-semibold text-[28px] tracking-[-0.035em] text-content-1">
                   Games
                 </h2>
-                <span className="font-mono text-xs text-content-2 bg-surface-subtle px-2 py-1 rounded-full border border-line">
-                  {filteredGames.length} visible / {profile.games.length} total
+                <span className="font-mono text-[11.5px] text-content-2 bg-surface-subtle px-2.5 py-1 rounded-full">
+                  {filteredGames.length === profile.games.length
+                    ? profile.games.length
+                    : `${filteredGames.length} of ${profile.games.length}`}
                 </span>
               </div>
               <div className="lg:hidden shrink-0">
@@ -226,7 +246,7 @@ export function ProfileView({
       </div>
 
       <Watermark />
-      <footer className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-8 text-center text-xs text-content-3">
+      <footer className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-10 text-center text-xs text-content-3">
         <Link href="/privacy" className="hover:text-content-2 transition-colors">
           Privacy
         </Link>

@@ -148,7 +148,7 @@ export function SocialConnectionsEditor({
   const activeConfig = SOCIAL_PLATFORMS.find((p) => p.id === activePlatform);
 
   return (
-    <div className="surface-card rounded-xl p-5 space-y-4">
+    <div className="surface-card p-5 space-y-4">
       <div>
         <h2 className="text-sm font-medium text-content-1">
           Connected accounts
@@ -194,7 +194,7 @@ export function SocialConnectionsEditor({
             return (
               <li
                 key={platform.id}
-                className="flex items-center gap-3 py-2 px-3 rounded-lg bg-surface-subtle border border-line"
+                className="flex items-center gap-3 py-2 px-3 rounded-xl bg-surface-subtle border border-line"
               >
                 <Icon size={16} className="text-content-3 shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -242,12 +242,12 @@ export function SocialConnectionsEditor({
       )}
 
       {message && (
-        <p className="text-sm text-accent bg-accent-subtle px-3 py-2 rounded-lg">
+        <p className="text-sm text-accent bg-accent-subtle px-3 py-2 rounded-xl">
           {message}
         </p>
       )}
       {error && (
-        <p className="text-sm text-red-400 bg-red-500/10 px-3 py-2 rounded-lg">
+        <p className="text-sm text-red-400 bg-red-500/10 px-3 py-2 rounded-xl">
           {error}
         </p>
       )}
@@ -281,7 +281,7 @@ function PlatformPanel({
   return (
     <div className="rounded-xl border border-line bg-surface-raised p-4 space-y-3">
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg border border-line bg-surface-subtle flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl border border-line bg-surface-subtle flex items-center justify-center shrink-0">
           <Icon size={18} />
         </div>
         <div className="flex-1 min-w-0">
@@ -337,7 +337,7 @@ function PlatformPanel({
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
               placeholder={config.manualPlaceholder}
-              className="w-full h-10 px-3 rounded-lg bg-surface border border-line text-sm text-content-1 font-mono"
+              className="w-full h-10 px-3 rounded-xl bg-surface border border-line text-sm text-content-1 font-mono"
             />
             <p className="text-[10px] text-content-3">{config.manualHint}</p>
             <Button

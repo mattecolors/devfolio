@@ -272,7 +272,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-bold text-2xl text-content-1">Admin</h1>
+        <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">Admin</h1>
         <p className="text-sm text-content-2 mt-1">
           Signed in as {actorRole}.{" "}
           <Link href="/dashboard" className="text-accent hover:underline">
@@ -287,7 +287,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
               tab === t.id
                 ? "border-accent bg-accent-subtle text-content-1"
                 : "border-line text-content-2 hover:text-content-1"
@@ -299,7 +299,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
       </div>
 
       {error && (
-        <p className="text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</p>
+        <p className="text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-xl">{error}</p>
       )}
       {loading && <p className="text-sm text-content-3">Loading...</p>}
 
@@ -313,7 +313,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
               ["Syncs today", overview.stats.syncsToday],
               ["Banned", overview.stats.bannedCount],
             ].map(([label, value]) => (
-              <div key={String(label)} className="surface-card rounded-xl p-4 border border-line">
+              <div key={String(label)} className="surface-card p-4 border border-line">
                 <p className="text-xs text-content-3">{label}</p>
                 <p className="text-xl font-bold text-content-1 mt-1">
                   {formatNumber(Number(value))}
@@ -324,7 +324,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
 
           <section>
             <h2 className="text-sm font-medium text-content-1 mb-3">Recent signups</h2>
-            <div className="surface-card rounded-xl border border-line overflow-hidden">
+            <div className="surface-card border border-line overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="text-xs text-content-3 border-b border-line">
                   <tr>
@@ -335,7 +335,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                 </thead>
                 <tbody>
                   {overview.recentSignups.map((u) => (
-                    <tr key={u.id} className="border-b border-line/50 last:border-0">
+                    <tr key={u.id} className="border-b border-line last:border-0">
                       <td className="p-3">
                         <Link href={profilePath(u.slug)} className="text-accent hover:underline">
                           @{u.slug}
@@ -359,7 +359,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                 <p className="text-sm text-content-3">None yet</p>
               ) : (
                 overview.flaggedAttempts.map((f) => (
-                  <div key={f.id} className="surface-card rounded-lg p-3 border border-line text-sm">
+                  <div key={f.id} className="surface-card p-3 border border-line text-sm">
                     <span className="text-content-1">@{f.username}</span>
                     <span className="text-content-3"> · {f.field} · </span>
                     <span className="text-content-2">{f.content}</span>
@@ -382,7 +382,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
               value={userQuery}
               onChange={(e) => setUserQuery(e.target.value)}
               placeholder="Search username or slug"
-              className="h-9 px-3 rounded-lg bg-surface-subtle border border-line text-sm flex-1 min-w-[200px]"
+              className="h-9 px-3 rounded-xl bg-surface-subtle border border-line text-sm flex-1 min-w-[200px]"
             />
             <select
               value={userFilter}
@@ -390,7 +390,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                 setUserFilter(e.target.value);
                 setUserPage(1);
               }}
-              className="h-9 px-3 rounded-lg bg-surface-subtle border border-line text-sm"
+              className="h-9 px-3 rounded-xl bg-surface-subtle border border-line text-sm"
             >
               <option value="all">All</option>
               <option value="banned">Banned</option>
@@ -402,7 +402,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
           </div>
 
           <div className="grid lg:grid-cols-2 gap-4">
-            <div className="surface-card rounded-xl border border-line overflow-hidden">
+            <div className="surface-card border border-line overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="text-xs text-content-3 border-b border-line">
                   <tr>
@@ -415,7 +415,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                   {users.map((u) => (
                     <tr
                       key={u.id}
-                      className={`border-b border-line/50 cursor-pointer hover:bg-surface-subtle ${
+                      className={`border-b border-line cursor-pointer hover:bg-surface-subtle ${
                         selectedUserId === u.id ? "bg-accent-subtle/40" : ""
                       }`}
                       onClick={() => void loadUserDetail(u.id)}
@@ -453,7 +453,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
             </div>
 
             {selectedUser && (
-              <div className="surface-card rounded-xl border border-line p-4 space-y-4">
+              <div className="surface-card border border-line p-4 space-y-4">
                 <div>
                   <h3 className="font-medium text-content-1">
                     @{selectedUser.user.slug}
@@ -475,14 +475,14 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                       value={banReason}
                       onChange={(e) => setBanReason(e.target.value)}
                       placeholder="Ban reason (required)"
-                      className="w-full h-9 px-3 rounded-lg border border-line bg-surface-subtle text-sm"
+                      className="w-full h-9 px-3 rounded-xl border border-line bg-surface-subtle text-sm"
                     />
                     <select
                       value={banDuration}
                       onChange={(e) =>
                         setBanDuration(e.target.value as typeof banDuration)
                       }
-                      className="w-full h-9 px-3 rounded-lg border border-line bg-surface-subtle text-sm"
+                      className="w-full h-9 px-3 rounded-xl border border-line bg-surface-subtle text-sm"
                     >
                       <option value="1d">1 day</option>
                       <option value="7d">7 days</option>
@@ -601,7 +601,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
       )}
 
       {tab === "banned" && (
-        <div className="surface-card rounded-xl border border-line overflow-hidden">
+        <div className="surface-card border border-line overflow-hidden">
           <table className="w-full text-sm">
             <thead className="text-xs text-content-3 border-b border-line">
               <tr>
@@ -614,7 +614,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
             </thead>
             <tbody>
               {bannedUsers.map((u) => (
-                <tr key={u.id} className="border-b border-line/50">
+                <tr key={u.id} className="border-b border-line">
                   <td className="p-3">@{u.slug}</td>
                   <td className="p-3 text-content-2 max-w-[200px] truncate">{u.banReason}</td>
                   <td className="p-3 text-content-3">
@@ -642,13 +642,13 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
 
       {tab === "blacklist" && (
         <div className="space-y-6">
-          <div className="surface-card rounded-xl border border-line p-4 space-y-3">
+          <div className="surface-card border border-line p-4 space-y-3">
             <h2 className="text-sm font-medium text-content-1">Add blacklist</h2>
             <input
               value={groupInput}
               onChange={(e) => setGroupInput(e.target.value)}
               placeholder="Roblox group URL or ID"
-              className="w-full h-9 px-3 rounded-lg border border-line bg-surface-subtle text-sm"
+              className="w-full h-9 px-3 rounded-xl border border-line bg-surface-subtle text-sm"
             />
             <Button type="button" onClick={() => void fetchGroupRoles()}>
               Fetch roles
@@ -678,7 +678,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                   </label>
                 </div>
                 {blacklistMode === "specific_roles" && (
-                  <div className="max-h-40 overflow-y-auto space-y-1 border border-line rounded-lg p-2">
+                  <div className="max-h-40 overflow-y-auto space-y-1 border border-line rounded-xl p-2">
                     {fetchedRoles.map((r) => (
                       <label key={r.id} className="flex items-center gap-2 text-sm">
                         <input
@@ -701,7 +701,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
                   value={blacklistReason}
                   onChange={(e) => setBlacklistReason(e.target.value)}
                   placeholder="Reason (optional)"
-                  className="w-full h-9 px-3 rounded-lg border border-line bg-surface-subtle text-sm"
+                  className="w-full h-9 px-3 rounded-xl border border-line bg-surface-subtle text-sm"
                 />
                 <Button type="button" onClick={() => void saveBlacklist()}>
                   Save blacklist
@@ -710,7 +710,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
             )}
           </div>
 
-          <div className="surface-card rounded-xl border border-line overflow-hidden">
+          <div className="surface-card border border-line overflow-hidden">
             <table className="w-full text-sm">
               <thead className="text-xs text-content-3 border-b border-line">
                 <tr>
@@ -722,7 +722,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
               </thead>
               <tbody>
                 {blacklists.map((b) => (
-                  <tr key={b.id} className="border-b border-line/50">
+                  <tr key={b.id} className="border-b border-line">
                     <td className="p-3">{b.groupName}</td>
                     <td className="p-3 text-content-2">{b.mode}</td>
                     <td className="p-3 text-content-3 text-xs">
@@ -757,7 +757,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
       )}
 
       {tab === "force-sync" && (
-        <div className="surface-card rounded-xl border border-line p-6 space-y-4 max-w-lg">
+        <div className="surface-card border border-line p-6 space-y-4 max-w-lg">
           <p className="text-sm text-content-2">
             Re-sync every registered user from Roblox. Runs in the background with throttling.
           </p>
@@ -783,18 +783,18 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
 
       {tab === "ip-bans" && (
         <div className="space-y-4">
-          <div className="surface-card rounded-xl border border-line p-4 flex flex-wrap gap-3">
+          <div className="surface-card border border-line p-4 flex flex-wrap gap-3">
             <input
               value={ipInput}
               onChange={(e) => setIpInput(e.target.value)}
               placeholder="IP address"
-              className="h-9 px-3 rounded-lg border border-line bg-surface-subtle text-sm flex-1 min-w-[140px]"
+              className="h-9 px-3 rounded-xl border border-line bg-surface-subtle text-sm flex-1 min-w-[140px]"
             />
             <input
               value={ipReason}
               onChange={(e) => setIpReason(e.target.value)}
               placeholder="Reason"
-              className="h-9 px-3 rounded-lg border border-line bg-surface-subtle text-sm flex-1 min-w-[140px]"
+              className="h-9 px-3 rounded-xl border border-line bg-surface-subtle text-sm flex-1 min-w-[140px]"
             />
             <Button
               type="button"
@@ -814,7 +814,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
               Block IP
             </Button>
           </div>
-          <div className="surface-card rounded-xl border border-line overflow-hidden">
+          <div className="surface-card border border-line overflow-hidden">
             <table className="w-full text-sm">
               <thead className="text-xs text-content-3 border-b border-line">
                 <tr>
@@ -826,7 +826,7 @@ export function AdminPanel({ actorRole }: { actorRole: string }) {
               </thead>
               <tbody>
                 {ipBans.map((b) => (
-                  <tr key={b.ip} className="border-b border-line/50">
+                  <tr key={b.ip} className="border-b border-line">
                     <td className="p-3 font-mono text-xs">{b.ip}</td>
                     <td className="p-3 text-content-2">{b.reason}</td>
                     <td className="p-3 text-content-3">{b.active ? "Active" : "Expired"}</td>

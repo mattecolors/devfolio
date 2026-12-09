@@ -91,7 +91,7 @@ function SortableGameRow({
 
       <div
         className={cn(
-          "w-12 h-12 rounded-lg border overflow-hidden shrink-0 relative",
+          "w-12 h-12 rounded-xl border overflow-hidden shrink-0 relative",
           isHidden
             ? "border-red-500/30 bg-red-500/10"
             : "bg-surface-subtle border-line"
@@ -162,7 +162,7 @@ function SortableGameRow({
         type="button"
         onClick={() => onToggleVisibility(game.id, !game.isVisible)}
         className={cn(
-          "p-2 rounded-lg transition-colors shrink-0",
+          "p-2 rounded-xl transition-colors shrink-0",
           isHidden
             ? "text-red-400 bg-red-500/15 border border-red-500/30 hover:bg-red-500/25"
             : "text-content-3 hover:text-content-1 hover:bg-surface-subtle"
@@ -283,7 +283,7 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl text-content-1">
+          <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
             My Games
           </h1>
           <p className="text-sm text-content-2 mt-1">
@@ -309,12 +309,12 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
       </div>
 
       {message && (
-        <p className="text-sm text-accent bg-accent-subtle px-3 py-2 rounded-lg">
+        <p className="text-sm text-accent bg-accent-subtle px-3 py-2 rounded-xl">
           {message}
         </p>
       )}
       {error && (
-        <p className="text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">
+        <p className="text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-xl">
           {error}
         </p>
       )}
@@ -334,7 +334,7 @@ export function GamesManager({ initialGames }: GamesManagerProps) {
       )}
 
       {games.length === 0 ? (
-        <div className="surface-card rounded-xl p-8 text-center">
+        <div className="surface-card p-8 text-center">
           <p className="text-content-2 text-sm mb-4">
             No games yet. Sync from Roblox to import your portfolio.
           </p>

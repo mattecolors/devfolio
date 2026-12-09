@@ -135,15 +135,17 @@ export function OnboardingWizard({
   const stepIndex = steps.indexOf(step);
 
   return (
-    <div className="min-h-[calc(100dvh-3.5rem)] bg-surface flex flex-col">
-      <div className="border-b border-line px-4 py-4">
+    <div className="relative min-h-[calc(100dvh-3.5rem)] bg-surface flex flex-col overflow-hidden">
+      <div className="absolute inset-0 blueprint pointer-events-none" aria-hidden />
+      <div className="absolute left-1/2 top-1/3 w-[900px] h-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none" style={{ background: "radial-gradient(closest-side, var(--glow), transparent)" }} aria-hidden />
+      <div className="relative border-b border-line px-4 py-4 glass">
         <div className="max-w-lg mx-auto flex justify-end">
           <div className="flex gap-1">
             {steps.map((s, i) => (
               <div
                 key={s}
-                className={`w-8 h-1 rounded-full ${
-                  i <= stepIndex ? "bg-accent" : "bg-line"
+                className={`h-1.5 rounded-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  i === stepIndex ? "w-10 bg-accent" : i < stepIndex ? "w-5 bg-accent" : "w-5 bg-line"
                 }`}
               />
             ))}
@@ -151,8 +153,8 @@ export function OnboardingWizard({
         </div>
       </div>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="max-w-lg w-full">
+      <main className="relative flex-1 flex items-center justify-center px-4 py-12">
+        <div key={step} className="max-w-lg w-full df-rise">
           {step === "welcome" && (
             <div className="text-center space-y-6">
               <div className="flex justify-center">
@@ -169,7 +171,7 @@ export function OnboardingWizard({
                   <div className="w-20 h-20 rounded-full bg-surface-subtle" />
                 )}
               </div>
-              <h1 className="font-display font-bold text-2xl text-content-1">
+              <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
                 Welcome, {displayName}
               </h1>
               <p className="text-content-2 text-sm leading-relaxed">
@@ -185,7 +187,7 @@ export function OnboardingWizard({
           {step === "import" && (
             <div className="space-y-6">
               <div>
-                <h1 className="font-display font-bold text-2xl text-content-1">
+                <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
                   Import your games
                 </h1>
                 <p className="text-sm text-content-2 mt-2">
@@ -194,7 +196,7 @@ export function OnboardingWizard({
                 </p>
               </div>
 
-              <div className="surface-card rounded-xl p-5">
+              <div className="surface-card p-5">
                 {gameCount > 0 ? (
                   <p className="text-content-1 font-medium text-center">
                     {gameCount} games synced
@@ -254,7 +256,7 @@ export function OnboardingWizard({
           {step === "customize" && (
             <div className="space-y-6">
               <div>
-                <h1 className="font-display font-bold text-2xl text-content-1">
+                <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
                   Make it yours
                 </h1>
                 <p className="text-sm text-content-2 mt-2">
@@ -271,7 +273,7 @@ export function OnboardingWizard({
                     key={key}
                     type="button"
                     onClick={() => setAccentColor(THEME_PRESETS[key].accentColor)}
-                    className="rounded-lg p-2 border border-line hover:border-accent/50"
+                    className="rounded-xl p-2 border border-line hover:border-accent"
                     style={{
                       borderColor:
                         accentColor === THEME_PRESETS[key].accentColor
@@ -293,7 +295,7 @@ export function OnboardingWizard({
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value.slice(0, 80))}
                   placeholder="Roblox developer & game designer"
-                  className="w-full mt-1 h-10 px-3 rounded-lg bg-surface-raised border border-line text-sm"
+                  className="w-full mt-1 h-10 px-3 rounded-xl bg-surface-raised border border-line text-sm"
                 />
               </div>
 
@@ -316,7 +318,7 @@ export function OnboardingWizard({
           {step === "live" && (
             <div className="text-center space-y-6">
               <div className="text-4xl">🎉</div>
-              <h1 className="font-display font-bold text-2xl text-content-1">
+              <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
                 You&apos;re live!
               </h1>
               <p className="text-content-2 text-sm">

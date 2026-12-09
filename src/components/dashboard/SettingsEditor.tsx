@@ -115,7 +115,7 @@ export function SettingsEditor({
 
   return (
     <div className="space-y-6">
-      <div className="surface-card rounded-xl p-5 space-y-4">
+      <div className="surface-card p-5 space-y-4">
         <div>
           <label className="text-xs text-content-3">Profile slug</label>
           <div className="flex gap-2 mt-2">
@@ -127,7 +127,7 @@ export function SettingsEditor({
               onChange={(e) =>
                 setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
               }
-              className="flex-1 h-10 px-3 rounded-lg bg-surface-raised border border-line text-sm font-mono"
+              className="flex-1 h-10 px-3 rounded-xl bg-surface-raised border border-line text-sm font-mono"
             />
           </div>
           {slugStatus && (
@@ -161,7 +161,7 @@ export function SettingsEditor({
               type="button"
               onClick={() => saveVisibility(true)}
               disabled={savingVisibility}
-              className={`px-4 py-2 rounded-lg text-sm border ${
+              className={`px-4 py-2 rounded-xl text-sm border ${
                 isPublic
                   ? "border-accent bg-accent-subtle text-content-1"
                   : "border-line text-content-3"
@@ -173,7 +173,7 @@ export function SettingsEditor({
               type="button"
               onClick={() => saveVisibility(false)}
               disabled={savingVisibility}
-              className={`px-4 py-2 rounded-lg text-sm border ${
+              className={`px-4 py-2 rounded-xl text-sm border ${
                 !isPublic
                   ? "border-accent bg-accent-subtle text-content-1"
                   : "border-line text-content-3"
@@ -190,7 +190,7 @@ export function SettingsEditor({
 
       {message && <p className="text-sm text-accent">{message}</p>}
 
-      <div className="surface-card rounded-xl p-5 border-red-500/20">
+      <div className="surface-card p-5 border-red-500/20">
         <h2 className="text-sm font-medium text-content-1 mb-2">Danger zone</h2>
         <p className="text-xs text-content-3 mb-4">
           Permanently delete your DevFolio account, synced games, theme, and
@@ -214,14 +214,14 @@ export function SettingsEditor({
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
           <div
-            className="surface-card rounded-xl p-6 max-w-md w-full border border-red-500/30 shadow-xl"
+            className="surface-card p-6 max-w-md w-full border border-red-500/30 shadow-xl"
             role="dialog"
             aria-labelledby="delete-account-title"
             aria-modal="true"
           >
             <h2
               id="delete-account-title"
-              className="font-display font-bold text-lg text-content-1"
+              className="font-display font-semibold tracking-[-0.02em] text-lg text-content-1"
             >
               Delete your account?
             </h2>
@@ -241,7 +241,7 @@ export function SettingsEditor({
             <input
               value={deleteConfirm}
               onChange={(e) => setDeleteConfirm(e.target.value)}
-              className="mt-2 w-full h-10 px-3 rounded-lg bg-surface-raised border border-line text-sm font-mono"
+              className="mt-2 w-full h-10 px-3 rounded-xl bg-surface-raised border border-line text-sm font-mono"
               placeholder="DELETE"
               autoFocus
             />

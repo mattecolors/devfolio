@@ -18,7 +18,7 @@ export function PreviewHeaderBar({
   onShareError,
 }: PreviewHeaderBarProps) {
   return (
-    <header className="w-full border-b border-line bg-surface-raised/95">
+    <header className="relative z-20 w-full border-b border-line glass">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 min-h-12 flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-y-0">
         <div className="w-full sm:flex-1 sm:min-w-0 flex items-center justify-center sm:justify-start">
           {showClaimBanner ? (
@@ -40,8 +40,8 @@ export function PreviewHeaderBar({
         </div>
 
         <div className="ml-auto shrink-0 flex items-center gap-2 h-9">
-          <div className="flex items-center gap-1.5 px-2.5 h-9 rounded-full bg-surface border border-line text-[11px] sm:text-xs text-content-3">
-            <Eye size={13} strokeWidth={1.75} className="shrink-0 text-info" />
+          <div className="flex items-center gap-1.5 px-3 h-9 rounded-full bg-surface-subtle text-[11px] sm:text-xs text-content-2">
+            <Eye size={13} strokeWidth={1.75} className="shrink-0 text-accent" />
             <span className="whitespace-nowrap leading-none">Preview</span>
           </div>
           <ShareButton

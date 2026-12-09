@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Gamepad2, Search } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 import type { CardStyle, LayoutType, PortfolioGame } from "@/types";
 import { GameCard } from "@/components/profile/GameCard";
 import { GameCardSkeleton } from "@/components/ui/Skeleton";
@@ -43,7 +43,7 @@ export function GameGrid({
 
   if (games.length === 0 && !syncing) {
     return (
-      <div className="surface-card rounded-xl p-12 text-center">
+      <div className="rounded-2xl border border-dashed border-line bg-surface-raised p-12 text-center">
         <Gamepad2
           size={36}
           className="mx-auto text-content-3 mb-4"
@@ -57,11 +57,6 @@ export function GameGrid({
             ? "Try enabling \"Include group games\" — this developer may have contributions through Roblox groups."
             : "Try adjusting your filters or check back later — this developer may not have public games right now."}
         </p>
-        <Search
-          size={20}
-          className="mx-auto mt-4 text-content-3/40"
-          strokeWidth={1.5}
-        />
       </div>
     );
   }
@@ -70,20 +65,22 @@ export function GameGrid({
 
   return (
     <div className={gridClass}>
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} mode="popLayout">
         {games.map((game, index) => {
           const isNew = newGameIds?.has(game.universeId);
           return (
             <motion.div
               key={game.universeId}
               className={cn("h-full", layoutItemClass(layout, index))}
-              initial={isNew ? { opacity: 0, y: 12 } : undefined}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
+              layout
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
               transition={{
-                duration: 0.3,
-                delay: isNew ? (index % 8) * 0.04 : 0,
-                ease: [0.22, 1, 0.36, 1],
+                duration: 0.55,
+                delay: isNew ? (index % 8) * 0.05 : Math.min(index, 10) * 0.035,
+                ease: [0.16, 1, 0.3, 1],
+                layout: { type: "spring", stiffness: 380, damping: 36 },
               }}
             >
               <GameCard game={game} cardStyle={cardStyle} layout={layout} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Gamepad2, Star, Users, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Eye, Gamepad2, Star, Users, RefreshCw, CheckCircle2, BadgeCheck } from "lucide-react";
 import {
   Twitter,
   Youtube,
@@ -44,12 +44,6 @@ const SOCIAL_CONFIG: {
   { key: "website", label: "Website", icon: Globe },
 ];
 
-const STAT_ICON_COLORS = [
-  "text-accent",
-  "text-info",
-  "text-warm",
-  "text-accent",
-];
 
 export function ProfileSidebar({
   profile,
@@ -89,163 +83,130 @@ export function ProfileSidebar({
 
   const socialLinks = profile.theme.socialLinks as SocialLinks;
 
+  const hasVerified = profile.games.some((g) => g.verificationStatus === "verified");
+
   return (
     <aside className="lg:sticky lg:top-20 lg:self-start">
-      <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-        <AvatarRing
-          src={profile.avatarUrl}
-          alt={profile.displayName}
-          fallbackLetter={profile.robloxUsername[0] ?? "?"}
-          size={104}
-          className="mb-5"
-          href={robloxProfileUrl(profile.robloxId)}
-        />
+      <div className="relative rounded-3xl border border-line bg-[color-mix(in_srgb,var(--bg-raised)_80%,transparent)] backdrop-blur-xl p-6 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.6)]">
+        <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
+          <AvatarRing
+            src={profile.avatarUrl}
+            alt={profile.displayName}
+            fallbackLetter={profile.robloxUsername[0] ?? "?"}
+            size={92}
+            className="mb-5"
+            href={robloxProfileUrl(profile.robloxId)}
+          />
 
-        <h1 className="font-display font-bold text-2xl text-content-1">
-          {profile.displayName}
-        </h1>
-        <p className="font-mono text-sm text-accent mt-1">
-          @{profile.robloxUsername}
-        </p>
+          <h1 className="flex items-center gap-1.5 font-display font-semibold text-[26px] tracking-[-0.03em] text-content-1 leading-tight">
+            {profile.displayName}
+            {hasVerified && <BadgeCheck size={20} className="text-accent shrink-0" aria-label="Has verified games" />}
+          </h1>
+          <p className="font-mono text-[13px] text-content-3 mt-1">@{profile.robloxUsername}</p>
 
-        {profile.tagline && (
-          <p className="text-[15px] text-content-2 mt-3 leading-relaxed max-w-[260px]">
-            {profile.tagline}
-          </p>
-        )}
+          {profile.tagline && (
+            <p className="text-[15px] text-content-1 mt-3 leading-relaxed">{profile.tagline}</p>
+          )}
 
-        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mt-3">
-          <span className="text-[11px] text-content-3 bg-surface-subtle px-2.5 py-1 rounded-full border border-line">
-            Member since {profile.memberSinceYear}
-          </span>
-          <span className="text-[11px] text-content-3 bg-surface-subtle px-2.5 py-1 rounded-full border border-line">
-            {profile.stats.totalGames} games showcased
-          </span>
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-1.5 mt-4">
+            <span className="text-[11.5px] text-content-2 bg-surface-subtle px-2.5 py-1 rounded-full">
+              Since {profile.memberSinceYear}
+            </span>
+            <span className="text-[11.5px] text-content-2 bg-surface-subtle px-2.5 py-1 rounded-full">
+              {profile.stats.totalGames} games
+            </span>
+          </div>
+
+          {profile.bio && (
+            <p className="text-sm text-content-2 mt-4 leading-[1.7] hidden lg:block">{profile.bio}</p>
+          )}
         </div>
 
-        {profile.bio && (
-          <p className="text-sm text-content-2 mt-4 leading-[1.7] hidden lg:block max-w-[260px]">
-            {profile.bio}
-          </p>
-        )}
-      </div>
-
-      <div className="mt-8 space-y-6">
-        {stats.map((stat, i) => (
-          <div key={stat.label} className="flex items-start gap-3">
-            <stat.icon
-              size={18}
-              className={`${STAT_ICON_COLORS[i]} shrink-0 mt-1.5`}
-              strokeWidth={1.75}
-            />
-            <div>
-              <div className="flex items-baseline gap-1">
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl bg-surface-subtle px-3.5 py-3 transition-colors duration-300 hover:bg-accent-subtle"
+            >
+              <stat.icon size={14} className="text-accent mb-2" strokeWidth={2} />
+              <div className="flex items-baseline gap-0.5">
                 {loading ? (
-                  <div className="h-9 w-28 skeleton rounded-md" />
+                  <div className="h-7 w-16 skeleton rounded-md" />
                 ) : (
                   <AnimatedCounter
                     value={stat.value}
                     formatter={stat.format}
                     flash={statsFlash}
                     live={syncing}
-                    className="font-mono text-[36px] font-semibold text-content-1 leading-none tracking-tight"
+                    className="font-mono text-[22px] font-semibold text-content-1 leading-none tracking-tight"
                   />
                 )}
                 {!loading && stat.suffix && (
-                  <span className="font-mono text-xl font-semibold text-content-1">
-                    {stat.suffix}
-                  </span>
+                  <span className="font-mono text-sm font-semibold text-content-2">{stat.suffix}</span>
                 )}
               </div>
-              <span className="text-sm text-content-3 mt-1 block">
-                {stat.label}
-              </span>
+              <span className="text-[11.5px] text-content-3 mt-1 block">{stat.label}</span>
             </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-8 hidden lg:block">
-        <p className="text-[11px] uppercase tracking-wider text-content-3 mb-3">
-          Social
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {SOCIAL_CONFIG.map(({ key, label, icon: Icon }) => {
-            const conn = normalizeSocialConnection(socialLinks[key]);
-            const href = conn ? socialHref(conn, key) : null;
-            const displayLabel = conn
-              ? socialDisplayLabel(conn, key)
-              : null;
-
-            return (
-              <div
-                key={key}
-                className={cn(
-                  "w-9 h-9 rounded-lg border flex items-center justify-center relative",
-                  conn
-                    ? conn.verified
-                      ? "border-accent/40 bg-accent/10"
-                      : "border-line bg-surface-subtle"
-                    : "border-line bg-surface-subtle opacity-50"
-                )}
-                title={
-                  conn
-                    ? `${label}: ${displayLabel}${conn.verified ? " (verified)" : ""}`
-                    : `${label} (not connected)`
-                }
-              >
-                {conn?.verified && (
-                  <CheckCircle2
-                    size={10}
-                    className="absolute -top-1 -right-1 text-accent bg-surface-raised rounded-full"
-                  />
-                )}
-                {href ? (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-content-2 hover:text-content-1 transition-colors"
-                  >
-                    <Icon size={16} strokeWidth={1.75} />
-                  </a>
-                ) : conn ? (
-                  <Icon size={16} className="text-content-2" strokeWidth={1.75} />
-                ) : (
-                  <Icon size={16} className="text-content-3/40" strokeWidth={1.75} />
-                )}
-              </div>
-            );
-          })}
+          ))}
         </div>
-      </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <p className="text-xs text-content-3">
-          {!syncing && profile.lastUpdated ? (
-            <>
-              Last synced {formatRelativeTime(profile.lastUpdated)}
-              {profile.cached && " · cached"}
-            </>
-          ) : null}
-        </p>
-        {onRefresh && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onRefresh}
-            disabled={refreshing}
-            className="gap-1.5 border border-line text-xs h-8"
-          >
-            <RefreshCw
-              size={12}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </Button>
-        )}
-        <ShareButton onCopied={onShare} onError={onShareError} />
+        <div className="mt-6 hidden lg:block">
+          <div className="flex flex-wrap gap-1.5">
+            {SOCIAL_CONFIG.map(({ key, label, icon: Icon }) => {
+              const conn = normalizeSocialConnection(socialLinks[key]);
+              const href = conn ? socialHref(conn, key) : null;
+              const displayLabel = conn ? socialDisplayLabel(conn, key) : null;
+              if (!conn) return null;
+
+              const inner = (
+                <>
+                  <Icon size={15} strokeWidth={1.75} />
+                  {conn.verified && (
+                    <CheckCircle2 size={11} className="absolute -top-1 -right-1 text-accent bg-surface-raised rounded-full" />
+                  )}
+                </>
+              );
+              const cls =
+                "relative w-9 h-9 rounded-xl border border-line bg-surface-subtle flex items-center justify-center text-content-2 hover:text-content-1 hover:border-accent hover:-translate-y-0.5 transition-all duration-300";
+              const title = `${label}: ${displayLabel}${conn.verified ? " (verified)" : ""}`;
+
+              return href ? (
+                <a key={key} href={href} target="_blank" rel="noopener noreferrer" className={cls} title={title}>
+                  {inner}
+                </a>
+              ) : (
+                <span key={key} className={cls} title={title}>
+                  {inner}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-6 pt-5 border-t border-line flex flex-wrap items-center gap-2">
+          {onRefresh && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="gap-1.5 border border-line text-xs h-8 hover:bg-surface-subtle"
+            >
+              <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+              {refreshing ? "Refreshing" : "Refresh"}
+            </Button>
+          )}
+          <ShareButton onCopied={onShare} onError={onShareError} className="h-8 text-xs" />
+          <p className="w-full text-[11.5px] text-content-3 mt-1">
+            {!syncing && profile.lastUpdated ? (
+              <>
+                Synced {formatRelativeTime(profile.lastUpdated)}
+                {profile.cached && " · cached"}
+              </>
+            ) : null}
+          </p>
+        </div>
       </div>
     </aside>
   );

@@ -87,7 +87,7 @@ export function GameImportControls({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search games..."
-          className="h-9 px-3 rounded-lg bg-surface-subtle border border-line text-sm text-content-1 placeholder:text-content-3 focus:outline-none focus:border-content-3 w-full sm:max-w-[220px]"
+          className="h-9 px-3 rounded-xl bg-surface-subtle border border-line text-sm text-content-1 placeholder:text-content-3 focus:outline-none focus:border-accent w-full sm:max-w-[220px]"
         />
         <div className="flex gap-2">
           <Pill active={typeFilter === "all"} onClick={() => setTypeFilter("all")}>
@@ -145,7 +145,7 @@ export function GameImportControls({
                 onChange={() => toggleOne(game.id)}
                 className="rounded border-line accent-accent shrink-0"
               />
-              <div className="w-10 h-10 rounded-lg border border-line overflow-hidden relative shrink-0 bg-surface-subtle">
+              <div className="w-10 h-10 rounded-xl border border-line overflow-hidden relative shrink-0 bg-surface-subtle">
                 {game.thumbnailUrl ? (
                   <Image src={game.thumbnailUrl} alt="" fill className="object-cover" sizes="40px" unoptimized />
                 ) : null}

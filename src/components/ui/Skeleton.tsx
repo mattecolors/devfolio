@@ -5,12 +5,12 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className }: SkeletonProps) {
-  return <div className={cn("skeleton rounded-lg", className)} />;
+  return <div className={cn("skeleton rounded-xl", className)} />;
 }
 
 export function GameCardSkeleton() {
   return (
-    <div className="surface-card rounded-xl overflow-hidden h-full flex flex-col">
+    <div className="surface-card overflow-hidden h-full flex flex-col">
       <Skeleton className="aspect-video w-full rounded-none" />
       <div className="p-4 space-y-3">
         <Skeleton className="h-4 w-3/4" />

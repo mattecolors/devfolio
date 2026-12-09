@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Footer } from "@/components/landing/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 interface LegalPageLayoutProps {
   title: string;
@@ -14,19 +15,9 @@ export function LegalPageLayout({
   children,
 }: LegalPageLayoutProps) {
   return (
-    <main className="min-h-screen pb-16 sm:pb-0 bg-surface">
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-16">
-        <header className="mb-10 pb-8 border-b border-line">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-content-3 mb-3">
-            Legal
-          </p>
-          <h1 className="font-display font-bold text-3xl sm:text-4xl text-content-1">
-            {title}
-          </h1>
-          <p className="mt-3 text-sm text-content-3">
-            Last updated: {lastUpdated}
-          </p>
-        </header>
+    <main className="min-h-screen pb-24 sm:pb-0 bg-surface">
+      <PageHeader eyebrow="Legal" title={title} subtitle={`Last updated ${lastUpdated}`} size="md" />
+      <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 pb-20">
 
         <div className="legal-prose space-y-8 text-[15px] text-content-2 leading-[1.75]">
           {children}

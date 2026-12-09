@@ -27,13 +27,13 @@ export default function PreviewError({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center justify-center h-10 px-5 rounded-lg border border-line text-sm text-content-1"
+            className="inline-flex items-center justify-center h-10 px-5 rounded-xl border border-line text-sm text-content-1"
           >
             Try again
           </button>
           <Link
             href="/"
-            className="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-accent text-accent-text text-sm font-medium"
+            className="inline-flex items-center justify-center h-10 px-5 rounded-xl bg-accent text-accent-text text-sm font-medium"
           >
             ← DevFolio
           </Link>

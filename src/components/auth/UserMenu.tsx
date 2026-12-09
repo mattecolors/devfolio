@@ -80,7 +80,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         aria-expanded={open}
         aria-haspopup="menu"
         className={cn(
-          "inline-flex items-center gap-2 rounded-lg border border-line bg-surface-raised hover:bg-surface-subtle transition-colors",
+          "inline-flex items-center gap-2 rounded-xl border border-line bg-surface-raised hover:bg-surface-subtle transition-colors",
           compact ? "h-9 px-2" : "h-9 pl-1.5 pr-2.5"
         )}
       >
@@ -116,9 +116,9 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-line bg-surface-raised shadow-card py-1.5"
+          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-line glass shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] p-1.5 origin-top-right df-rise"
         >
-          <div className="px-3 py-2 border-b border-line mb-1">
+          <div className="px-3 py-2.5 border-b border-line mb-1.5">
             <p className="text-sm font-medium text-content-1 truncate">
               {displayName}
             </p>
@@ -135,7 +135,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
               href={item.href}
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 text-sm text-content-2 hover:text-content-1 hover:bg-surface-subtle transition-colors"
+              className="flex items-center gap-2.5 px-3 h-9 rounded-xl text-sm text-content-2 hover:text-content-1 hover:bg-surface-subtle transition-colors"
             >
               <item.icon size={15} className="shrink-0 text-content-3" />
               {item.label}
@@ -147,7 +147,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
               type="button"
               role="menuitem"
               onClick={() => signOut({ callbackUrl: "/" })}
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-content-2 hover:text-content-1 hover:bg-surface-subtle transition-colors"
+              className="flex w-full items-center gap-2.5 px-3 h-9 rounded-xl text-sm text-content-2 hover:text-content-1 hover:bg-surface-subtle transition-colors"
             >
               <LogOut size={15} className="shrink-0 text-content-3" />
               Sign out

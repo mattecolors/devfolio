@@ -11,7 +11,7 @@ import {
 
 function SocialSectionFallback() {
   return (
-    <div className="surface-card rounded-xl p-5 h-32 animate-pulse bg-surface-subtle" />
+    <div className="surface-card p-5 h-32 animate-pulse bg-surface-subtle" />
   );
 }
 
@@ -31,7 +31,7 @@ export default async function DashboardSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display font-bold text-2xl text-content-1">
+      <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
         Settings
       </h1>
 

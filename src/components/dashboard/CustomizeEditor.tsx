@@ -88,7 +88,7 @@ export function CustomizeEditor({
     <div className="grid lg:grid-cols-2 gap-8">
       <div className="space-y-6">
         <div>
-          <h1 className="font-display font-bold text-2xl text-content-1">
+          <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
             Customize
           </h1>
           <p className="text-sm text-content-2 mt-1">
@@ -97,7 +97,7 @@ export function CustomizeEditor({
         </div>
 
         <section className="space-y-3">
-          <h2 className="text-xs text-content-3 uppercase tracking-wider">
+          <h2 className="text-[11px] text-content-3 uppercase tracking-[0.2em]">
             Theme presets
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -108,17 +108,27 @@ export function CustomizeEditor({
                 key={key}
                 type="button"
                 onClick={() => applyPreset(key)}
-                className="surface-card rounded-lg p-3 text-left hover:border-accent/50 transition-colors"
-                style={{
-                  borderColor:
-                    presetKey === key ? THEME_PRESETS[key].accentColor : undefined,
-                }}
+                className={`group relative overflow-hidden rounded-2xl border p-2 text-left transition-all duration-300 hover:-translate-y-0.5 ${
+                  presetKey === key ? "border-accent shadow-[0_0_0_3px_var(--accent-subtle)]" : "border-line hover:border-content-3"
+                }`}
               >
                 <div
-                  className="w-full h-8 rounded-md mb-2"
+                  className="relative w-full h-16 rounded-xl overflow-hidden"
                   style={{ backgroundColor: THEME_PRESETS[key].bgColor }}
-                />
-                <span className="text-xs text-content-1">
+                >
+                  <div
+                    className="absolute -right-4 -top-6 w-20 h-20 rounded-full opacity-60 blur-xl"
+                    style={{ backgroundColor: THEME_PRESETS[key].accentColor }}
+                  />
+                  <div className="absolute left-2.5 bottom-2.5 right-2.5 flex items-center gap-1.5">
+                    <span className="w-6 h-6 rounded-full" style={{ backgroundColor: THEME_PRESETS[key].accentColor }} />
+                    <span
+                      className="flex-1 h-1.5 rounded-full"
+                      style={{ backgroundColor: THEME_PRESETS[key].light ? "#00000018" : "#ffffff22" }}
+                    />
+                  </div>
+                </div>
+                <span className="block px-1 pt-2 pb-0.5 text-[12.5px] font-medium text-content-1">
                   {THEME_PRESETS[key].name}
                 </span>
               </button>
@@ -127,7 +137,7 @@ export function CustomizeEditor({
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xs text-content-3 uppercase tracking-wider">
+          <h2 className="text-[11px] text-content-3 uppercase tracking-[0.2em]">
             Layout
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -136,7 +146,7 @@ export function CustomizeEditor({
                 key={l.id}
                 type="button"
                 onClick={() => setTheme((t) => ({ ...t, layout: l.id }))}
-                className={`px-3 py-1.5 rounded-lg text-sm border ${
+                className={`px-3 py-1.5 rounded-xl text-sm border ${
                   theme.layout === l.id
                     ? "border-accent bg-accent-subtle text-content-1"
                     : "border-line text-content-3"
@@ -149,7 +159,7 @@ export function CustomizeEditor({
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xs text-content-3 uppercase tracking-wider">
+          <h2 className="text-[11px] text-content-3 uppercase tracking-[0.2em]">
             Accent color
           </h2>
           <div className="flex gap-2 items-center">
@@ -167,13 +177,13 @@ export function CustomizeEditor({
               onChange={(e) =>
                 setTheme((t) => ({ ...t, accentColor: e.target.value }))
               }
-              className="flex-1 h-10 px-3 rounded-lg bg-surface-raised border border-line text-sm font-mono"
+              className="flex-1 h-10 px-3 rounded-xl bg-surface-raised border border-line text-sm font-mono"
             />
           </div>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xs text-content-3 uppercase tracking-wider">
+          <h2 className="text-[11px] text-content-3 uppercase tracking-[0.2em]">
             Card style
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -182,7 +192,7 @@ export function CustomizeEditor({
                 key={c.id}
                 type="button"
                 onClick={() => setTheme((t) => ({ ...t, cardStyle: c.id }))}
-                className={`px-3 py-1.5 rounded-lg text-sm border ${
+                className={`px-3 py-1.5 rounded-xl text-sm border ${
                   theme.cardStyle === c.id
                     ? "border-accent bg-accent-subtle"
                     : "border-line text-content-3"
@@ -195,7 +205,7 @@ export function CustomizeEditor({
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xs text-content-3 uppercase tracking-wider">
+          <h2 className="text-[11px] text-content-3 uppercase tracking-[0.2em]">
             Font
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -204,7 +214,7 @@ export function CustomizeEditor({
                 key={f.id}
                 type="button"
                 onClick={() => setTheme((t) => ({ ...t, fontPair: f.id }))}
-                className={`px-3 py-1.5 rounded-lg text-sm border ${
+                className={`px-3 py-1.5 rounded-xl text-sm border ${
                   theme.fontPair === f.id
                     ? "border-accent bg-accent-subtle"
                     : "border-line text-content-3"
@@ -224,7 +234,7 @@ export function CustomizeEditor({
             value={bio}
             onChange={(e) => setBio(e.target.value.slice(0, 280))}
             rows={3}
-            className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-line text-sm text-content-1 resize-none"
+            className="w-full px-3 py-2 rounded-xl bg-surface-raised border border-line text-sm text-content-1 resize-none"
           />
         </section>
 
@@ -235,7 +245,7 @@ export function CustomizeEditor({
           <input
             value={tagline}
             onChange={(e) => setTagline(e.target.value.slice(0, 80))}
-            className="w-full h-10 px-3 rounded-lg bg-surface-raised border border-line text-sm text-content-1"
+            className="w-full h-10 px-3 rounded-xl bg-surface-raised border border-line text-sm text-content-1"
           />
         </section>
 

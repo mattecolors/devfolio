@@ -1,6 +1,9 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/Segmented";
+import { inputClass } from "@/components/ui/fields";
 import type { FilterOption, SortOption } from "@/lib/game-filters";
 
 interface GameFilterBarProps {
@@ -15,10 +18,10 @@ interface GameFilterBarProps {
 }
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "visits-desc", label: "Visits ↓" },
-  { value: "visits-asc", label: "Visits ↑" },
+  { value: "visits-desc", label: "Most visits" },
+  { value: "visits-asc", label: "Fewest" },
   { value: "rating", label: "Rating" },
-  { value: "concurrent", label: "Concurrent" },
+  { value: "concurrent", label: "Playing" },
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
 ];
@@ -30,31 +33,6 @@ const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "private", label: "Private" },
   { value: "verified", label: "Verified" },
 ];
-
-function Pill({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors duration-150",
-        active
-          ? "bg-accent text-accent-text"
-          : "bg-surface-subtle text-content-2 hover:text-content-1"
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export function GameFilterBar({
   sort,
@@ -69,49 +47,44 @@ export function GameFilterBar({
   return (
     <div className="space-y-3 mb-6">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search games..."
-          className="h-9 px-3 rounded-lg bg-surface-subtle border border-line text-sm text-content-1 placeholder:text-content-3 focus:outline-none focus:border-content-3 w-full sm:max-w-[200px]"
-        />
-
-        <label className="flex items-center gap-2 text-xs text-content-2 cursor-pointer shrink-0">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-content-3 pointer-events-none" />
           <input
-            type="checkbox"
-            checked={includeGroupGames}
-            onChange={(e) => onIncludeGroupGamesChange(e.target.checked)}
-            className="rounded border-line accent-accent"
+            type="search"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search games"
+            className={cn(inputClass, "h-10 pl-10 rounded-full")}
           />
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={includeGroupGames}
+          onClick={() => onIncludeGroupGamesChange(!includeGroupGames)}
+          className="inline-flex items-center gap-2.5 text-[13px] text-content-2 hover:text-content-1 transition-colors shrink-0"
+        >
+          <span
+            className={cn(
+              "relative w-9 h-5 rounded-full transition-colors duration-300",
+              includeGroupGames ? "bg-accent" : "bg-surface-subtle border border-line"
+            )}
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]",
+                includeGroupGames && "translate-x-4"
+              )}
+            />
+          </span>
           Include group games
-        </label>
+        </button>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
-        <span className="text-xs text-content-3 self-center shrink-0 mr-1">Sort</span>
-        {SORT_OPTIONS.map((opt) => (
-          <Pill
-            key={opt.value}
-            active={sort === opt.value}
-            onClick={() => onSortChange(opt.value)}
-          >
-            {opt.label}
-          </Pill>
-        ))}
-      </div>
-
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
-        <span className="text-xs text-content-3 self-center shrink-0 mr-1">Filter</span>
-        {FILTER_OPTIONS.map((opt) => (
-          <Pill
-            key={opt.value}
-            active={filter === opt.value}
-            onClick={() => onFilterChange(opt.value)}
-          >
-            {opt.label}
-          </Pill>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented value={sort} onChange={onSortChange} options={SORT_OPTIONS} size="sm" />
+        <Segmented value={filter} onChange={onFilterChange} options={FILTER_OPTIONS} size="sm" />
       </div>
     </div>
   );

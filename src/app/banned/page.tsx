@@ -36,8 +36,8 @@ export default async function BannedPage() {
   return (
     <div className="min-h-screen bg-surface flex flex-col">
       <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <h1 className="font-display font-bold text-2xl text-content-1">
+        <div className="max-w-md w-full space-y-6 text-center df-rise">
+          <h1 className="font-display font-semibold text-[clamp(1.75rem,3.6vw,2.4rem)] tracking-[-0.04em] leading-tight text-content-1">
             Account suspended
           </h1>
           <p className="text-sm text-content-2">
@@ -45,7 +45,7 @@ export default async function BannedPage() {
             dashboard.
           </p>
           {user.banReason && (
-            <div className="surface-card rounded-xl p-4 border border-line text-left">
+            <div className="surface-card p-4 border border-line text-left">
               <p className="text-xs text-content-3 mb-1">Reason</p>
               <p className="text-sm text-content-1">{user.banReason}</p>
               <p className="text-xs text-content-3 mt-3">

@@ -14,9 +14,9 @@ const GENRE_COLORS: Record<string, string> = {
 };
 
 export function genrePillClass(genre: string | null): string {
-  if (!genre) return "bg-surface-subtle text-content-3 border-line/50";
+  if (!genre) return "bg-surface-subtle text-content-3 border-line";
   return (
     GENRE_COLORS[genre] ??
-    "bg-accent-subtle text-accent border-accent/20"
+    "bg-accent-subtle text-accent border-transparent"
   );
 }

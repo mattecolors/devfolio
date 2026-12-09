@@ -32,14 +32,14 @@ export function MobileStatsStrip({
       icon: Gamepad2,
       value: profile.stats.totalGames,
       label: "Games",
-      color: "text-info",
+      color: "text-accent",
     },
     {
       icon: Star,
       value: profile.stats.avgRating,
       suffix: "%",
       label: "Rating",
-      color: "text-warm",
+      color: "text-accent",
     },
     {
       icon: Users,
@@ -52,7 +52,7 @@ export function MobileStatsStrip({
 
   return (
     <div
-      className={`lg:hidden sticky ${stickyTop} z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-surface-raised/95 border-b border-line backdrop-blur-sm`}
+      className={`lg:hidden sticky ${stickyTop} z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 glass border-b border-line`}
     >
       <div className="flex items-center justify-between gap-2 overflow-x-auto">
         {items.map((item) => (

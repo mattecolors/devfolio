@@ -58,7 +58,7 @@ function PreviewGameCard({
     return (
       <div
         className={cn(
-          "flex items-center gap-2 rounded-lg p-2",
+          "flex items-center gap-2 rounded-xl p-2",
           cardStyleClass(cardStyle)
         )}
       >
@@ -78,7 +78,7 @@ function PreviewGameCard({
   if (layout === "magazine") {
     return (
       <div
-        className={cn("flex rounded-lg overflow-hidden", cardStyleClass(cardStyle))}
+        className={cn("flex rounded-xl overflow-hidden", cardStyleClass(cardStyle))}
       >
         <div className="w-20 shrink-0 bg-black/25 min-h-[72px]" />
         <div className="p-2 flex-1 min-w-0">
@@ -96,7 +96,7 @@ function PreviewGameCard({
   return (
     <div
       className={cn(
-        "rounded-lg overflow-hidden flex flex-col",
+        "rounded-xl overflow-hidden flex flex-col",
         cardStyleClass(cardStyle),
         layout === "bento" && index === 0 && "min-h-[120px]"
       )}
@@ -156,7 +156,7 @@ export function CustomizeLivePreview({
             />
           )}
           <div className="min-w-0">
-            <p className="font-display font-bold text-base truncate" style={{ color: text }}>
+            <p className="font-display font-semibold tracking-[-0.02em] text-base truncate" style={{ color: text }}>
               {displayName}
             </p>
             <p className="text-[10px] truncate" style={{ color: muted }}>

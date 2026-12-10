@@ -15,6 +15,14 @@ function resolveDatabaseUrl(): string | undefined {
   }
 
   let url = raw;
+
+  // Supabase's session pooler (port 5432) caps total clients at the pool size (15), so a
+  // burst of serverless instances exhausts it and sign-ins fail. The transaction pooler
+  // (6543) on the same host multiplexes connections; Prisma needs pgbouncer=true there.
+  if (/pooler\.supabase\.com:5432\b/.test(url)) {
+    url = url.replace(/(pooler\.supabase\.com):5432\b/, "$1:6543");
+  }
+
   if (!url.includes("connection_limit=")) {
     url += `${url.includes("?") ? "&" : "?"}connection_limit=1`;
   }

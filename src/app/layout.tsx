@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   description:
     "Showcase your Roblox games with live stats. The web-native developer hub for Roblox creators.",
   metadataBase: new URL(getAppUrl()),
+  verification: { google: "KvzWmJyf2YYGr7zwaZJ4yFxwRM8hFBRjRrNNDZbXRu4" },
   icons: {
     icon: "/favicon.svg",
   },

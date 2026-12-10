@@ -81,7 +81,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
           className="df-rise mt-5 text-base sm:text-lg text-content-2 leading-relaxed max-w-xl mx-auto text-balance"
           style={{ ["--d" as string]: 160 }}
         >
-          Live stats, verified contributions and one link to share. Built for Roblox developers, by Roblox developers.
+          Live stats, verified contributions and one link to share.
         </p>
 
         <div id="get-started" className="df-rise mt-8 scroll-mt-28" style={{ ["--d" as string]: 240 }}>

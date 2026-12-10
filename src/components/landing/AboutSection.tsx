@@ -27,9 +27,9 @@ export function AboutSection() {
               <div>
                 <SectionLabel>About</SectionLabel>
                 <h2 className="font-display font-semibold text-content-1 tracking-[-0.04em] leading-[1.02] text-[clamp(2.2rem,5vw,4rem)]">
-                  Built for Roblox
+                  Built for Roblox developers,
                   <br />
-                  developers.
+                  <span className="text-gradient-accent">by Roblox developers.</span>
                 </h2>
                 <p className="mt-5 max-w-lg text-[15.5px] text-content-2 leading-relaxed">
                   DevFolio turns your public Roblox work into a shareable profile. Preview any username instantly, or claim yours at{" "}

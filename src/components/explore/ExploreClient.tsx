@@ -128,6 +128,7 @@ export function ExploreClient({ featured }: ExploreClientProps) {
           {featured.map((f, i) => (
             <Reveal key={f.username} delay={Math.min(i, 7) * 0.04}>
               <Link
+                prefetch={false}
                 href={`/preview/${f.username}`}
                 onPointerMove={spot}
                 className="spot-card group block p-4 h-full"

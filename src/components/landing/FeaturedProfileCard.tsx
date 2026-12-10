@@ -18,6 +18,7 @@ export function FeaturedProfileCard({ profile }: FeaturedProfileCardProps) {
 
   return (
     <Link
+      prefetch={false}
       href={`/preview/${profile.username}`}
       onPointerMove={onMove}
       className="spot-card group block p-5"

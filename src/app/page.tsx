@@ -7,7 +7,8 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { HomeScrollHandler } from "@/components/landing/HomeScrollHandler";
 import { getHeroGame } from "@/lib/hero-game";
 
-export const dynamic = "force-dynamic";
+// Rebuilt at most every 2 minutes instead of on every visit (the hero game rotates on that cadence).
+export const revalidate = 120;
 
 export default async function HomePage() {
   const heroGame = await getHeroGame();

@@ -120,7 +120,7 @@ export function HeroSection({ heroGame }: HeroSectionProps) {
               Claim your page →
             </Link>
             <span className="text-content-3 hidden sm:inline">·</span>
-            <Link href="/preview/Defaultio" className="text-content-2 hover:text-content-1 transition-colors">
+            <Link prefetch={false} href="/preview/Defaultio" className="text-content-2 hover:text-content-1 transition-colors">
               See an example
             </Link>
           </div>

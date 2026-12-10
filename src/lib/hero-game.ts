@@ -1,8 +1,8 @@
-import { unstable_noStore as noStore } from "next/cache";
 import { formatNumber, getLikeRatio } from "@/lib/utils";
 import { mapGenre } from "@/lib/genres";
 
-const NO_STORE = { cache: "no-store" as const };
+/** Roblox responses are reused for 2 minutes so the homepage can be cached between visits. */
+const NO_STORE = { next: { revalidate: 120 } };
 const MIN_VISITS = 100_000;
 
 /**
@@ -228,7 +228,6 @@ async function buildHeroGame(universeId: number): Promise<HeroGameData | null> {
 }
 
 export async function getHeroGame(): Promise<HeroGameData> {
-  noStore();
 
   const candidates = shuffleIds(HERO_GAME_UNIVERSE_IDS);
 

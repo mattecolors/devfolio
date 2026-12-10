@@ -71,14 +71,14 @@ export function filterAndSortGames(
       result.sort((a, b) => {
         const da = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const db = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return db - da;
+        return db - da || b.visits - a.visits;
       });
       break;
     case "oldest":
       result.sort((a, b) => {
         const da = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const db = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return da - db;
+        return (da || Infinity) - (db || Infinity) || b.visits - a.visits;
       });
       break;
   }

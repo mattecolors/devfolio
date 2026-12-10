@@ -19,6 +19,13 @@ export async function setSyncLock(userId: string): Promise<void> {
   await cacheSet(`sync:lock:${userId}`, Date.now(), SYNC_COOLDOWN_SEC);
 }
 
+/** Roblox's creation date for the game, so "Newest"/"Oldest" sort by release, not by sync time. */
+function robloxCreatedAt(game: PortfolioGame): Date | undefined {
+  if (!game.createdAt) return undefined;
+  const d = new Date(game.createdAt);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
 function portfolioToDbGame(
   game: PortfolioGame,
   userId: string,
@@ -46,6 +53,7 @@ function portfolioToDbGame(
     sortOrder,
     userId,
     lastSynced: new Date(),
+    ...(robloxCreatedAt(game) ? { createdAt: robloxCreatedAt(game) } : {}),
   };
 }
 
@@ -131,6 +139,7 @@ export async function syncGamesFromRoblox(
             groupId: data.groupId,
             isPrivate: data.isPrivate,
             lastSynced: data.lastSynced,
+            ...(data.createdAt ? { createdAt: data.createdAt } : {}),
             isVisible: prev.isVisible,
             sortOrder: prev.sortOrder,
           },

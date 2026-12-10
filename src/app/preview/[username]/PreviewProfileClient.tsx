@@ -130,7 +130,7 @@ export function PreviewProfileClient() {
         guard++;
         const { res, data } = await fetchProfileApi(username, {
           groupChunk: chunk,
-          nocache: nocache || chunk === 0,
+          nocache: nocache && chunk === 0,
         });
 
         if (res.status === 404 && data.code === "USER_NOT_FOUND") {

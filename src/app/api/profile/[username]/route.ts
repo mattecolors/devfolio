@@ -27,8 +27,7 @@ export async function GET(
   const nocache =
     refresh ||
     url.searchParams.get("nocache") === "true" ||
-    url.searchParams.has("_t") ||
-    groupChunkIndex !== undefined;
+    url.searchParams.has("_t");
 
   if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return NextResponse.json(

@@ -65,7 +65,9 @@ interface PipelineOptions {
 
 const DEFAULT_GROUPS_PER_CHUNK = 10;
 
-const GROUP_GAMES_CACHE_TTL = 30 * 60;
+const GROUP_GAMES_CACHE_TTL = 2 * 60 * 60;
+/** Finished profile scans are reused for this long; the Refresh button forces a rescan. */
+const PORTFOLIO_CACHE_TTL = 2 * 60 * 60;
 
 function groupGamesCacheKey(groupId: number): string {
   return `games:group:v5:${groupId}`;
@@ -1528,29 +1530,38 @@ export async function buildPortfolioProfile(
   }
 
   const isChunked = options?.groupChunkIndex !== undefined;
-  const useFresh = options?.skipCache || ROBLOX_FETCH_NO_STORE || isChunked;
+  const forceRefresh = Boolean(options?.skipCache) || ROBLOX_FETCH_NO_STORE;
+  const useFresh = forceRefresh || isChunked;
 
-  if (useFresh && !isChunked) {
+  if (forceRefresh && !isChunked) {
     await cacheDelete(cacheKey);
     await cacheDelete(`portfolio:v6:${username.toLowerCase()}`);
     await cacheDelete(`portfolio:v5:${username.toLowerCase()}`);
   }
 
   if (isChunked && options.groupChunkIndex === 0) {
-    await cacheDelete(cacheKey);
+    if (forceRefresh) {
+      await cacheDelete(cacheKey);
+    } else {
+      // Reuse a finished scan instead of re-crawling every group on each page view.
+      const done = await cacheGet<PortfolioProfile>(cacheKey);
+      if (done && done.groupSyncStatus === "complete" && done.games?.length) {
+        return { ...done, cached: true, groupChunkNext: null };
+      }
+    }
   }
 
   try {
     if (isChunked || useFresh) {
       const data = await fetchFreshProfile(username, theme, {
-        skipCache: true,
+        skipCache: forceRefresh,
         groupChunkIndex: options?.groupChunkIndex,
         groupChunkSize: options?.groupChunkSize,
       });
       if (!data) return null;
 
       if (data.groupSyncStatus === "complete") {
-        await cacheSet(cacheKey, data, 30 * 60);
+        await cacheSet(cacheKey, data, PORTFOLIO_CACHE_TTL);
         console.log(
           `[roblox] cached complete profile for ${username}: ${data.games.length} games`
         );
